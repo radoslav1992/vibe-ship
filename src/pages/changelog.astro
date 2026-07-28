@@ -1,0 +1,225 @@
+---
+import Base from '../layouts/Base.astro';
+import JsonLd from '../components/JsonLd.astro';
+import { getChangelog, isoDate, toolNameOf } from '../lib/content';
+import { abs } from '../lib/seo';
+
+const changelog = await getChangelog();
+
+const itemList = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: 'Changelog & errata',
+  numberOfItems: changelog.length,
+  itemListElement: changelog.map((c, i) => ({
+    '@type': 'ListItem',
+    position: i + 1,
+    name: c.data.title,
+    url: `${abs('/changelog', Astro.site)}#${c.id}`,
+  })),
+};
+---
+
+<Base
+  title="Changelog & errata — what the tools broke"
+  description="Platform changes to AI coding tools worth knowing about, newest first, each noting the book chapters and articles it invalidates. If a page contradicts this timeline, this timeline is right."
+  nav="changelog"
+  image="/og/changelog.png"
+  breadcrumbs={[
+    { name: 'Home', href: '/' },
+    { name: 'Changelog', href: '/changelog' },
+  ]}
+>
+  <JsonLd slot="head" schema={itemList} />
+
+  <div class="wrap page-body">
+    <p class="eyebrow">Changelog &amp; errata</p>
+
+    <div class="head">
+      <h1 class="head__title">The tools moved. Here's what that broke.</h1>
+      <p class="head__lede lede">
+        Platform changes worth knowing about, newest first, each noting the book chapters and
+        articles it invalidates. If a page contradicts this timeline, this timeline is right.
+      </p>
+    </div>
+
+    {
+      changelog.map((entry) => (
+        <article class="entry" id={entry.id}>
+          <time class="entry__date mono" datetime={entry.data.date.toISOString()}>
+            {isoDate(entry.data.date)}
+          </time>
+          <div>
+            <div class="entry__meta">
+              <a href={`/articles/tool/${entry.data.tool}`} class="entry__tool">
+                {toolNameOf(entry)}
+              </a>
+              <span class="entry__kind mono">{entry.data.kind}</span>
+            </div>
+            <h2 class="entry__title">
+              <a href={`#${entry.id}`}>{entry.data.title}</a>
+            </h2>
+            <p class="entry__body">{entry.data.body}</p>
+          </div>
+          <div class="entry__affects mono">
+            <span class="entry__affects-label">Affects</span>
+            <span>{entry.data.affects}</span>
+            {entry.data.link && <a href={entry.data.link.href}>{entry.data.link.label}</a>}
+          </div>
+        </article>
+      ))
+    }
+  </div>
+</Base>
+
+<style>
+  .page-body {
+    padding-top: 66px;
+    padding-bottom: 80px;
+  }
+
+  .page-body > .eyebrow {
+    margin: 0 0 20px;
+  }
+
+  .head {
+    display: grid;
+    grid-template-columns: 1.2fr 0.8fr;
+    gap: 56px;
+    align-items: end;
+    padding-bottom: 30px;
+    border-bottom: 1px solid var(--ink);
+  }
+
+  .head__title {
+    font-family: var(--display);
+    font-size: clamp(36px, 5.2vw, 64px);
+    line-height: 0.99;
+    letter-spacing: -0.028em;
+    margin: 0;
+    max-width: 22ch;
+    font-weight: 400;
+  }
+
+  .head__lede {
+    font-size: 18px;
+    margin: 0;
+  }
+
+  .entry {
+    display: grid;
+    grid-template-columns: 130px 1fr 250px;
+    gap: 34px;
+    padding: 28px 0;
+    border-bottom: 1px solid var(--line);
+    align-items: start;
+    scroll-margin-top: calc(var(--header-h) + 20px);
+  }
+
+  .entry:target {
+    background: var(--paper-2);
+    box-shadow: -12px 0 0 var(--paper-2), 12px 0 0 var(--paper-2);
+  }
+
+  .entry__date {
+    font-size: 12px;
+    color: var(--ink);
+    padding-top: 4px;
+  }
+
+  .entry__meta {
+    display: flex;
+    gap: 9px;
+    align-items: center;
+    margin-bottom: 9px;
+    flex-wrap: wrap;
+  }
+
+  .entry__tool {
+    font-family: var(--sans);
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .entry__kind {
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 2px 7px;
+    border: 1px solid var(--line-strong);
+    color: var(--muted);
+  }
+
+  .entry__title {
+    font-family: var(--display);
+    font-size: 27px;
+    line-height: 1.16;
+    margin: 0 0 8px;
+    font-weight: 400;
+  }
+
+  .entry__title a {
+    color: var(--ink);
+  }
+
+  .entry__title a:hover {
+    color: var(--accent);
+  }
+
+  .entry__body {
+    font-family: var(--serif);
+    font-weight: 300;
+    font-size: 17.5px;
+    line-height: 1.5;
+    color: var(--body);
+    max-width: 64ch;
+    margin: 0;
+  }
+
+  .entry__affects {
+    border-left: 1px dotted var(--line-dot);
+    padding-left: 20px;
+    font-size: 10.5px;
+    color: var(--muted-2);
+    line-height: 2;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .entry__affects-label {
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+
+  @media (max-width: 1000px) {
+    .head {
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+    .entry {
+      grid-template-columns: 110px 1fr;
+      gap: 20px;
+    }
+    .entry__affects {
+      grid-column: 1 / -1;
+      border-left: 0;
+      padding-left: 0;
+      border-top: 1px dotted var(--line-dot);
+      padding-top: 10px;
+      flex-direction: row;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .entry {
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+  }
+</style>

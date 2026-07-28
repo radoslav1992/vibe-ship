@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build & verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Type-check content, components and routes
+        run: npm run check
+
+      - name: Build
+        run: npm run build
+        env:
+          SITE_URL: ${{ vars.SITE_URL || 'https://vibeship.dev' }}
+
+      # The same job that produces the scan badge on every template page.
+      - name: No credentials in the built bundle
+        run: node scripts/scan-secrets.mjs
+
+      - name: Dependency advisories
+        run: npm audit --audit-level=high
+
+      - name: Required build output exists
+        run: |
+          set -e
+          for f in index.html robots.txt rss.xml llms.txt llms-full.txt \
+                   sitemap-index.xml search-index.json scan-report.json \
+                   og/default.png _headers; do
+            test -s "dist/$f" || { echo "::error::missing or empty dist/$f"; exit 1; }
+          done
+          echo "pages built: $(find dist -name '*.html' | wc -l)"
+          echo "social cards: $(find dist/og -name '*.png' | wc -l)"
+
+      - name: Internal links resolve
+        run: node scripts/check-links.mjs
+
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'pull_request'
+        with:
+          name: dist
+          path: dist
+          retention-days: 5

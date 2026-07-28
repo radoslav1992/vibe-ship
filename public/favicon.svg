@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="VibeShip">
+  <rect width="32" height="32" fill="#16130F"/>
+  <path d="M7 8.5 L15 23 L23 8.5" fill="none" stroke="#F5F2EB" stroke-width="3.2" stroke-linecap="square" stroke-linejoin="miter"/>
+  <circle cx="25.5" cy="6.5" r="3" fill="#D9420F"/>
+</svg>

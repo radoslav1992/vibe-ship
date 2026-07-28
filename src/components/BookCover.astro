@@ -1,0 +1,147 @@
+---
+import type { Book } from '../lib/content';
+
+interface Props {
+  book: Book;
+  size?: 'sm' | 'md' | 'lg';
+  href?: string;
+}
+
+const { book, size = 'md', href } = Astro.props;
+const { data } = book;
+const Tag = href ? 'a' : 'div';
+---
+
+<Tag class:list={['cover', `cover--${size}`]} href={href}>
+  <span class="cover__grain" aria-hidden="true"></span>
+  {size !== 'sm' && <span class="cover__kind mono">{data.kind}</span>}
+  <span class="cover__title">{size === 'sm' ? data.short : data.title}</span>
+  {size === 'lg' && <span class="cover__sub">{data.sub}</span>}
+  {
+    size !== 'sm' && (
+      <span class="cover__foot mono">
+        {size === 'lg' && <span>RADOSLAV DODNIKOV</span>}
+        <span>VIBESHIP{size === 'lg' ? ' PRESS' : ''} · {data.year}</span>
+      </span>
+    )
+  }
+</Tag>
+
+<style>
+  .cover {
+    background: linear-gradient(160deg, var(--ink-panel-hover), var(--ink));
+    border: 1px solid var(--ink);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    color: var(--paper);
+  }
+
+  .cover__grain {
+    position: absolute;
+    inset: 0;
+    background-image: linear-gradient(rgba(245, 242, 235, 0.05) 1px, transparent 1px);
+    background-size: 100% 22px;
+  }
+
+  .cover--sm {
+    height: 100px;
+    padding: 9px;
+    justify-content: flex-end;
+  }
+
+  .cover--sm .cover__title {
+    font-family: var(--display);
+    font-size: 13px;
+    color: var(--gold-soft);
+    line-height: 1.1;
+    position: relative;
+  }
+
+  .cover--md {
+    height: 280px;
+    padding: 24px;
+  }
+
+  .cover--lg {
+    height: 470px;
+    padding: 36px;
+    background: linear-gradient(160deg, #2e2619, var(--ink));
+  }
+
+  .cover--lg .cover__grain {
+    background-size: 100% 26px;
+  }
+
+  .cover__kind {
+    font-size: 9.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 16px;
+    position: relative;
+  }
+
+  .cover--lg .cover__kind {
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    margin-bottom: 24px;
+  }
+
+  .cover--md .cover__title {
+    font-family: var(--display);
+    font-size: 30px;
+    line-height: 1.06;
+    position: relative;
+  }
+
+  .cover--lg .cover__title {
+    font-family: var(--display);
+    font-size: 48px;
+    line-height: 1.02;
+    letter-spacing: -0.02em;
+    position: relative;
+  }
+
+  .cover__sub {
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 20px;
+    color: rgba(245, 242, 235, 0.6);
+    margin-top: 18px;
+    position: relative;
+  }
+
+  .cover__foot {
+    position: absolute;
+    left: 24px;
+    bottom: 22px;
+    font-size: 9.5px;
+    color: rgba(245, 242, 235, 0.5);
+    display: flex;
+    flex-direction: column;
+    line-height: 1.9;
+  }
+
+  .cover--lg .cover__foot {
+    left: 36px;
+    bottom: 32px;
+    font-size: 10px;
+    color: rgba(245, 242, 235, 0.45);
+  }
+
+  a.cover:hover {
+    color: var(--paper);
+  }
+
+  @media (max-width: 760px) {
+    .cover--lg {
+      height: 360px;
+      padding: 26px;
+    }
+    .cover--lg .cover__title {
+      font-size: 36px;
+    }
+  }
+</style>

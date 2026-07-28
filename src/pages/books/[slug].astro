@@ -1,0 +1,356 @@
+---
+import type { GetStaticPaths } from 'astro';
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import BookCover from '../../components/BookCover.astro';
+import JsonLd from '../../components/JsonLd.astro';
+import { AUTHOR, SITE } from '../../data/site';
+import { getBooks } from '../../lib/content';
+import { abs } from '../../lib/seo';
+
+export const getStaticPaths = (async () => {
+  const books = await getBooks();
+  return books.map((book) => ({ params: { slug: book.id }, props: { book } }));
+}) satisfies GetStaticPaths;
+
+const { book } = Astro.props;
+const { data } = book;
+const { Content } = await render(book);
+
+const url = abs(`/books/${book.id}`, Astro.site);
+
+const bookSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'Book',
+  '@id': `${url}#book`,
+  name: data.title,
+  alternateName: data.sub,
+  url,
+  description: data.dek,
+  author: { '@type': 'Person', name: AUTHOR.name, url: abs('/about', Astro.site) },
+  publisher: { '@type': 'Organization', name: `${SITE.name} Press` },
+  inLanguage: SITE.localeIETF,
+  datePublished: data.year,
+  numberOfPages: Number(/(\d+)\s*pages/.exec(data.meta)?.[1]) || undefined,
+  isbn: data.isbn.startsWith('ISBN') ? data.isbn.replace('ISBN ', '') : undefined,
+  license: data.isbn.startsWith('CC') ? data.isbn : undefined,
+  image: abs(`/og/book-${book.id}.png`, Astro.site),
+  offers:
+    data.priceValue === null
+      ? undefined
+      : {
+          '@type': 'Offer',
+          price: data.priceValue,
+          priceCurrency: data.currency,
+          availability: 'https://schema.org/InStock',
+          url,
+        },
+  hasPart: data.chapters.map((ch) => ({
+    '@type': 'Chapter',
+    position: Number(ch.n) || undefined,
+    name: ch.t,
+    isAccessibleForFree: ch.p === 'free',
+  })),
+};
+---
+
+<Base
+  title={`${data.title} — ${data.sub}`}
+  description={data.dek}
+  type="book"
+  nav="books"
+  image={`/og/book-${book.id}.png`}
+  imageAlt={data.title}
+  breadcrumbs={[
+    { name: 'Home', href: '/' },
+    { name: 'Books', href: '/books' },
+    { name: data.title, href: `/books/${book.id}` },
+  ]}
+>
+  <JsonLd slot="head" schema={bookSchema} />
+
+  <div class="wrap page-body">
+    <nav class="crumbs crumbs--spaced" aria-label="Breadcrumb">
+      <a href="/books">books</a> / {book.id}
+    </nav>
+
+    <div class="detail">
+      <div class="buy">
+        <BookCover book={book} size="lg" />
+
+        <div class="buy__panel">
+          <div class="buy__facts mono">
+            <span>{data.meta}</span>
+            <span>{data.formats}</span>
+            <span>{data.isbn}</span>
+          </div>
+          <div class="buy__actions">
+            <a href={`/books/${book.id}#free-chapter`} class="buy__primary">
+              {data.priceValue === 0 ? 'Download — free' : `Buy direct — ${data.price}`}
+            </a>
+            <a href={`/books/${book.id}#contents`} class="buy__secondary">Amazon (print + Kindle)</a>
+            <a href={`/books/${book.id}#contents`} class="buy__secondary">Leanpub (DRM-free)</a>
+          </div>
+          <p class="buy__note mono">
+            Buying direct includes every future revision. Errata tracked in the{' '}
+            <a href="/changelog">changelog</a>.
+          </p>
+        </div>
+      </div>
+
+      <div>
+        <h1 class="detail__title">{data.title}</h1>
+        <div class="prose prose--book">
+          <p class="prose__dek">{data.dek}</p>
+          <Content />
+        </div>
+
+        <h2 class="detail__section" id="contents">Contents</h2>
+        <ol class="chapters">
+          {
+            data.chapters.map((ch) => (
+              <li class="chapters__row">
+                <span class="chapters__n mono">{ch.n}</span>
+                <span class="chapters__t">{ch.t}</span>
+                <span class="chapters__p mono">{ch.p}</span>
+              </li>
+            ))
+          }
+        </ol>
+
+        <section class="free" id="free-chapter" aria-labelledby="free-head">
+          <div class="free__head">
+            <div>
+              <p class="free__eyebrow">Free chapter · no email required</p>
+              <p class="free__title" id="free-head">{data.freeChapter}</p>
+            </div>
+            <a href={`/books/${book.id}#free-chapter`} class="free__cta">Read it →</a>
+          </div>
+          <div class="free__body">
+            {data.freeChapterBody.map((p) => <p>{p}</p>)}
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+</Base>
+
+<style>
+  .page-body {
+    padding-top: 54px;
+    padding-bottom: 80px;
+  }
+
+  .crumbs--spaced {
+    margin-bottom: 38px;
+  }
+
+  .detail {
+    display: grid;
+    grid-template-columns: 0.9fr 1.1fr;
+    gap: 64px;
+    align-items: start;
+  }
+
+  .buy {
+    position: sticky;
+    top: calc(var(--header-h) + 30px);
+  }
+
+  .buy__panel {
+    border: 1px solid var(--ink);
+    border-top: 0;
+    padding: 22px;
+  }
+
+  .buy__facts {
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 2;
+    margin-bottom: 18px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .buy__actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .buy__primary {
+    font-family: var(--sans);
+    font-weight: 600;
+    font-size: 14px;
+    background: var(--ink);
+    color: var(--paper);
+    padding: 13px 18px;
+    text-align: center;
+  }
+
+  .buy__primary:hover {
+    background: var(--accent-bright);
+    color: #fff;
+  }
+
+  .buy__secondary {
+    font-family: var(--sans);
+    font-weight: 600;
+    font-size: 13.5px;
+    border: 1px solid var(--line-strong);
+    color: var(--body);
+    padding: 12px 18px;
+    text-align: center;
+  }
+
+  .buy__secondary:hover {
+    border-color: var(--ink);
+    color: var(--ink);
+  }
+
+  .buy__note {
+    margin: 14px 0 0;
+    font-size: 10.5px;
+    color: var(--faint);
+    line-height: 1.8;
+  }
+
+  .detail__title {
+    font-family: var(--display);
+    font-size: clamp(38px, 5vw, 60px);
+    line-height: 1;
+    letter-spacing: -0.028em;
+    margin: 0 0 22px;
+    font-weight: 400;
+  }
+
+  .detail__section {
+    font-family: var(--sans);
+    font-size: 12px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    margin: 0 0 6px;
+    font-weight: 600;
+    border-top: 1px solid var(--ink);
+    padding-top: 16px;
+  }
+
+  .chapters {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .chapters__row {
+    display: grid;
+    grid-template-columns: 40px 1fr 92px;
+    gap: 16px;
+    padding: 13px 0;
+    border-bottom: 1px dotted var(--line-dot);
+    align-items: baseline;
+  }
+
+  .chapters__n {
+    font-size: 11px;
+    color: var(--faint);
+  }
+
+  .chapters__t {
+    font-family: var(--serif);
+    font-size: 19px;
+    line-height: 1.35;
+    color: var(--ink-2);
+  }
+
+  .chapters__p {
+    font-size: 10.5px;
+    color: var(--faint);
+    text-align: right;
+  }
+
+  .free {
+    border: 1px solid var(--ink);
+    margin-top: 44px;
+  }
+
+  .free__head {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 18px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .free__eyebrow {
+    font-family: var(--sans);
+    font-size: 11px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin: 0 0 6px;
+  }
+
+  .free__title {
+    font-family: var(--display);
+    font-size: 27px;
+    margin: 0;
+  }
+
+  .free__cta {
+    font-family: var(--sans);
+    font-weight: 600;
+    font-size: 13px;
+    background: var(--paper);
+    color: var(--ink);
+    padding: 11px 18px;
+  }
+
+  .free__cta:hover {
+    background: var(--accent-bright);
+    color: #fff;
+  }
+
+  .free__body {
+    padding: 26px 24px;
+    font-family: var(--serif);
+    font-size: 19px;
+    line-height: 1.65;
+    color: var(--ink-2);
+  }
+
+  .free__body p {
+    margin: 0 0 18px;
+  }
+
+  .free__body p:last-child {
+    margin: 0;
+  }
+
+  @media (max-width: 1000px) {
+    .detail {
+      grid-template-columns: 1fr;
+      gap: 40px;
+    }
+    .buy {
+      position: static;
+    }
+  }
+</style>
+
+<style is:global>
+  .prose--book {
+    max-width: none;
+    font-size: 20.5px;
+  }
+
+  .prose--book .prose__dek {
+    font-size: 23px;
+  }
+
+  .prose--book p {
+    margin: 0 0 24px;
+  }
+</style>

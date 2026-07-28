@@ -1,0 +1,41 @@
+---
+/**
+ * Progressive enhancement for rendered markdown code blocks: adds the title
+ * bar (from the fence's `title="…"` meta) and a copy button. Without JS the
+ * listing still renders — it just has no chrome.
+ */
+---
+
+<script>
+  document.querySelectorAll<HTMLPreElement>('.prose pre.astro-code').forEach((pre) => {
+    if (pre.parentElement?.classList.contains('code-block')) return;
+
+    const wrapper = document.createElement('div');
+    wrapper.className = 'code-block';
+
+    const bar = document.createElement('div');
+    bar.className = 'code-block__bar';
+
+    const label = document.createElement('span');
+    label.className = 'code-block__label';
+    label.textContent = pre.dataset.title ?? pre.dataset.language ?? 'code';
+
+    const copy = document.createElement('button');
+    copy.type = 'button';
+    copy.className = 'copy-btn';
+    copy.textContent = 'copy';
+    copy.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(pre.innerText);
+        copy.textContent = 'copied';
+        setTimeout(() => (copy.textContent = 'copy'), 1400);
+      } catch {
+        /* clipboard unavailable */
+      }
+    });
+
+    bar.append(label, copy);
+    pre.replaceWith(wrapper);
+    wrapper.append(bar, pre);
+  });
+</script>

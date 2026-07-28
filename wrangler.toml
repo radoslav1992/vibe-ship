@@ -1,0 +1,7 @@
+# Cloudflare Pages project configuration.
+#
+# `wrangler pages deploy` picks the output directory up from here, so the
+# GitHub Actions workflow and a local `npm run deploy` behave identically.
+name = "vibeship"
+compatibility_date = "2026-07-28"
+pages_build_output_dir = "dist"

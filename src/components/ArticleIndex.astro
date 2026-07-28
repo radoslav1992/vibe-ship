@@ -1,0 +1,223 @@
+---
+import ArticleRow from './ArticleRow.astro';
+import ToolGrid from './ToolGrid.astro';
+import { TOOLS } from '../data/tools';
+import { TOPICS, topicSlug } from '../data/site';
+import type { Article, ToolWithCounts } from '../lib/content';
+
+interface Props {
+  heading: string;
+  eyebrow: string;
+  intro?: string;
+  articles: Article[];
+  total: number;
+  tools: ToolWithCounts[];
+  activeTool?: string | null;
+  activeTopic?: string | null;
+  /** The tool chooser shown above the index on /articles. */
+  showChooser?: boolean;
+}
+
+const {
+  heading,
+  eyebrow,
+  intro,
+  articles,
+  total,
+  tools,
+  activeTool = null,
+  activeTopic = null,
+  showChooser = false,
+} = Astro.props;
+---
+
+{
+  showChooser && (
+    <section class="chooser" aria-labelledby="chooser-head">
+      <p class="eyebrow">Articles · step one of two</p>
+      <h2 class="chooser__head" id="chooser-head">
+        Which tool are you actually using?
+      </h2>
+      <p class="chooser__lede lede">
+        The advice diverges hard after this question. Pick a track and the whole index — topics,
+        templates, errata — narrows to it.
+      </p>
+      <ToolGrid tools={tools} variant="tall" />
+      <p class="chooser__note">
+        Undecided? Everything is listed below, unfiltered — the tool label stays on each piece.
+      </p>
+    </section>
+  )
+}
+
+<section class="index">
+  <div class="index__head">
+    <div>
+      <p class="eyebrow">{eyebrow}</p>
+      <h1 class="index__title">{heading}</h1>
+      {intro && <p class="index__intro lede">{intro}</p>}
+    </div>
+    <div class="index__count mono">
+      <span>{articles.length} of {total} articles</span>
+      {(activeTool || activeTopic) && <a href="/articles">change tool</a>}
+    </div>
+  </div>
+
+  <nav class="chip-row index__chips" aria-label="Filter by tool">
+    <a href="/articles" class="pill" aria-current={!activeTool ? 'true' : undefined}>All tools</a>
+    {
+      TOOLS.map((t) => (
+        <a
+          href={`/articles/tool/${t.id}`}
+          class="pill"
+          aria-current={activeTool === t.id ? 'true' : undefined}
+        >
+          {t.name}
+        </a>
+      ))
+    }
+  </nav>
+
+  {
+    !activeTool && (
+      <nav class="chip-row index__chips index__chips--topics" aria-label="Filter by topic">
+        <span class="index__chip-label">Topic</span>
+        <a href="/articles" class="tag" aria-current={!activeTopic ? 'true' : undefined}>
+          All
+        </a>
+        {TOPICS.map((topic) => (
+          <a
+            href={`/articles/topic/${topicSlug(topic)}`}
+            class="tag"
+            aria-current={activeTopic === topic ? 'true' : undefined}
+          >
+            {topic}
+          </a>
+        ))}
+      </nav>
+    )
+  }
+
+  <div class="index__list">
+    {articles.map((article) => <ArticleRow article={article} />)}
+    {
+      articles.length === 0 && (
+        <p class="index__empty">
+          Nothing published on this track yet. <a href="/articles">See everything</a>.
+        </p>
+      )
+    }
+  </div>
+</section>
+
+<style>
+  .chooser {
+    animation: vsFade 0.4s both;
+    padding-bottom: 60px;
+    margin-bottom: 20px;
+    border-bottom: 1px dotted var(--line-dot);
+  }
+
+  .chooser .eyebrow {
+    margin: 0 0 22px;
+  }
+
+  .chooser__head {
+    font-family: var(--display);
+    font-size: clamp(38px, 5.6vw, 68px);
+    line-height: 1;
+    letter-spacing: -0.025em;
+    margin: 0 0 18px;
+    max-width: 20ch;
+    font-weight: 400;
+  }
+
+  .chooser__lede {
+    font-size: 20px;
+    max-width: 60ch;
+    margin: 0 0 44px;
+  }
+
+  .chooser__note {
+    margin: 26px 0 0;
+    font-family: var(--sans);
+    font-size: 13px;
+    color: var(--muted-2);
+  }
+
+  .index__head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 40px;
+    padding-bottom: 22px;
+    border-bottom: 1px solid var(--ink);
+  }
+
+  .index__head .eyebrow {
+    margin: 0 0 14px;
+  }
+
+  .index__title {
+    font-family: var(--display);
+    font-size: clamp(38px, 5.2vw, 62px);
+    line-height: 1;
+    letter-spacing: -0.025em;
+    margin: 0;
+    font-weight: 400;
+  }
+
+  .index__intro {
+    font-size: 18px;
+    max-width: 62ch;
+    margin: 18px 0 0;
+  }
+
+  .index__count {
+    font-size: 11.5px;
+    color: var(--faint);
+    text-align: right;
+    line-height: 1.9;
+    display: flex;
+    flex-direction: column;
+    flex: none;
+  }
+
+  .index__chips {
+    padding: 22px 0 10px;
+  }
+
+  .index__chips--topics {
+    padding: 4px 0 34px;
+    align-items: center;
+  }
+
+  .index__chip-label {
+    font-family: var(--sans);
+    font-size: 10.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--faint);
+    margin-right: 6px;
+  }
+
+  .index__empty {
+    font-family: var(--serif);
+    font-size: 19px;
+    color: var(--body);
+    padding: 40px 0;
+  }
+
+  @media (max-width: 760px) {
+    .index__head {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 16px;
+    }
+    .index__count {
+      text-align: left;
+      flex-direction: row;
+      gap: 14px;
+    }
+  }
+</style>

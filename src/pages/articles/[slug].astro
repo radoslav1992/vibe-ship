@@ -1,0 +1,744 @@
+---
+import type { GetStaticPaths } from 'astro';
+import { render } from 'astro:content';
+import { Image } from 'astro:assets';
+import Base from '../../layouts/Base.astro';
+import Newsletter from '../../components/Newsletter.astro';
+import CodeBlockEnhancer from '../../components/CodeBlockEnhancer.astro';
+import JsonLd from '../../components/JsonLd.astro';
+import portrait from '../../assets/portrait.jpg';
+import { AUTHOR, SITE } from '../../data/site';
+import { TOOL_BY_ID } from '../../data/tools';
+import {
+  getArticles,
+  getChangelog,
+  getTemplates,
+  isoDate,
+  longDate,
+  pairedTemplate,
+  readingTime,
+  relatedArticles,
+  toolNameOf,
+} from '../../lib/content';
+import { abs, clampDescription } from '../../lib/seo';
+
+export const getStaticPaths = (async () => {
+  const articles = await getArticles();
+  return articles.map((article) => ({ params: { slug: article.id }, props: { article } }));
+}) satisfies GetStaticPaths;
+
+const { article } = Astro.props;
+const { data } = article;
+
+const [all, templates, changelog] = await Promise.all([
+  getArticles(),
+  getTemplates(),
+  getChangelog(),
+]);
+
+const { Content, headings } = await render(article);
+const sections = headings.filter((h) => h.depth === 2);
+const related = relatedArticles(article, all);
+const paired = pairedTemplate(article, templates);
+const tool = TOOL_BY_ID.get(data.tool);
+const errataEntry = data.errata
+  ? changelog.find((c) => c.id === data.errata!.changelog)
+  : undefined;
+
+const words = article.body?.trim().split(/\s+/).filter(Boolean).length ?? 0;
+const url = abs(`/articles/${article.id}`, Astro.site);
+
+const blogPosting = {
+  '@context': 'https://schema.org',
+  '@type': 'BlogPosting',
+  '@id': `${url}#article`,
+  mainEntityOfPage: { '@type': 'WebPage', '@id': url },
+  headline: data.title,
+  description: data.dek,
+  image: [abs(`/og/${article.id}.png`, Astro.site)],
+  datePublished: data.date.toISOString(),
+  dateModified: (data.updated ?? data.date).toISOString(),
+  author: { '@type': 'Person', name: AUTHOR.name, url: abs('/about', Astro.site) },
+  publisher: {
+    '@type': 'Organization',
+    name: SITE.name,
+    url: abs('/', Astro.site),
+    logo: {
+      '@type': 'ImageObject',
+      url: abs('/apple-touch-icon.png', Astro.site),
+    },
+  },
+  articleSection: data.topic,
+  keywords: [tool?.name ?? data.tool, data.topic, 'AI coding tools'].join(', '),
+  wordCount: words,
+  inLanguage: SITE.localeIETF,
+  isAccessibleForFree: true,
+  about: tool ? { '@type': 'SoftwareApplication', name: tool.name } : undefined,
+};
+---
+
+<Base
+  title={data.title}
+  description={clampDescription(data.dek)}
+  type="article"
+  nav="articles"
+  progress
+  image={`/og/${article.id}.png`}
+  imageAlt={data.title}
+  publishedTime={data.date}
+  modifiedTime={data.updated ?? data.date}
+  section={data.topic}
+  tags={[tool?.name ?? data.tool, data.topic]}
+  feeds={tool ? [{ href: `/rss/${tool.id}.xml`, title: `VibeShip — ${tool.name}` }] : []}
+  breadcrumbs={[
+    { name: 'Home', href: '/' },
+    { name: 'Articles', href: '/articles' },
+    { name: tool?.name ?? 'Articles', href: `/articles/tool/${data.tool}` },
+    { name: data.title, href: `/articles/${article.id}` },
+  ]}
+>
+  <JsonLd slot="head" schema={blogPosting} />
+
+  <div class="wrap crumbs-wrap">
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <a href="/articles">articles</a> / <a href={`/articles/tool/${data.tool}`}>{data.tool}</a> /{' '}
+      {article.id}
+    </nav>
+  </div>
+
+  <article class="wrap article">
+    <header class="article__header">
+      <div class="article__tags">
+        <span class="article__tool">{toolNameOf(article)}</span>
+        <a class="article__topic mono" href={`/articles/topic/${data.topic.toLowerCase().replace(/\s+/g, '-')}`}>
+          {data.topic}
+        </a>
+      </div>
+      <h1 class="article__title">{data.title}</h1>
+    </header>
+
+    <div class="article__grid">
+      <!-- ═══ table of contents ═══ -->
+      <aside class="toc" aria-label="On this page">
+        <p class="toc__label">On this page</p>
+        <nav class="toc__nav">
+          {
+            sections.map((h, i) => (
+              <a href={`#${h.slug}`} class="toc__link" data-toc-link>
+                {i + 1} · {h.text}
+              </a>
+            ))
+          }
+        </nav>
+        <div class="toc__meta mono">
+          <time datetime={data.date.toISOString()}>{isoDate(data.date)}</time>
+          <span>{readingTime(article.body)}</span>
+          <span>
+            {data.updated ? `updated ${isoDate(data.updated)}` : `published ${isoDate(data.date)}`}
+          </span>
+        </div>
+        <div class="toc__actions">
+          <button type="button" class="toc__btn" data-copy-link data-url={url}>Copy link</button>
+          <a class="toc__btn" href={`/articles/${article.id}#cite`}>Cite</a>
+        </div>
+      </aside>
+
+      <!-- ═══ body ═══ -->
+      <div class="prose">
+        <p class="prose__dek">{data.dek}</p>
+
+        {
+          data.errata && (
+            <aside class="callout callout--errata">
+              <span class="callout__label">Errata</span>
+              <p>
+                {data.errata.body}{' '}
+                {errataEntry && (
+                  <a href={`/changelog#${errataEntry.id}`}>
+                    changelog {isoDate(errataEntry.data.date)}
+                  </a>
+                )}
+              </p>
+            </aside>
+          )
+        }
+
+        <Content />
+
+        <div class="byline" id="cite">
+          <Image
+            src={portrait}
+            alt={`${AUTHOR.name}, author`}
+            width={132}
+            height={132}
+            densities={[1, 2]}
+            class="byline__portrait"
+            loading="lazy"
+          />
+          <div>
+            <p class="byline__name">{AUTHOR.name}</p>
+            <p class="byline__bio">
+              {AUTHOR.bio} <a href="/about">More →</a>
+            </p>
+            <p class="byline__cite mono">
+              Cite: {AUTHOR.name}, “{data.title}”, {SITE.name}, {longDate(data.date)}. {url}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ rail ═══ -->
+      <div class="rail">
+        {
+          paired && (
+            <div class="rail__block">
+              <p class="rail__label">Paired template</p>
+              <a href={`/templates/${paired.id}`} class="rail__template">
+                <span class="rail__shot mono">scan: {paired.data.scan.status}</span>
+                <span class="rail__name">{paired.data.name}</span>
+                <span class="rail__meta mono">{toolNameOf(paired)}</span>
+              </a>
+            </div>
+          )
+        }
+        <div class="rail__block rail__block--dotted">
+          <p class="rail__label">Related</p>
+          {
+            related.map((r) => (
+              <a href={`/articles/${r.id}`} class="rail__related">
+                {r.data.title}
+              </a>
+            ))
+          }
+        </div>
+      </div>
+    </div>
+  </article>
+
+  <Newsletter
+    variant="strip"
+    heading="Get the next one by email."
+    body={`${tool?.name ?? 'This'} track only, if that's all you want.`}
+    id="article"
+  />
+
+  <CodeBlockEnhancer />
+
+  <script>
+    // Copy-link button
+    document.querySelectorAll<HTMLButtonElement>('[data-copy-link]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const url = btn.dataset.url ?? window.location.href;
+        try {
+          await navigator.clipboard.writeText(url);
+          const previous = btn.textContent;
+          btn.textContent = 'copied';
+          setTimeout(() => (btn.textContent = previous), 1400);
+        } catch {
+          /* clipboard unavailable — the URL bar still works */
+        }
+      });
+    });
+  
+    // Highlight the section currently in view in the table of contents.
+    const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-toc-link]'));
+    const targets = links
+      .map((link) => document.querySelector(link.getAttribute('href') ?? ''))
+      .filter((el): el is Element => Boolean(el));
+  
+    if (targets.length && 'IntersectionObserver' in window) {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            const index = targets.indexOf(entry.target);
+            links.forEach((l, i) => l.classList.toggle('is-active', i === index));
+          }
+        },
+        { rootMargin: '-96px 0px -70% 0px', threshold: 0 },
+      );
+      targets.forEach((t) => observer.observe(t));
+    }
+  </script>
+</Base>
+
+
+<style>
+  .crumbs-wrap {
+    padding-top: 54px;
+  }
+
+  .crumbs {
+    margin-bottom: 40px;
+  }
+
+  .article {
+    padding-bottom: 40px;
+  }
+
+  .article__header {
+    max-width: 900px;
+    margin-bottom: 46px;
+  }
+
+  .article__tags {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 22px;
+    flex-wrap: wrap;
+  }
+
+  .article__tool {
+    font-family: var(--sans);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--paper);
+    background: var(--accent);
+    padding: 5px 10px;
+  }
+
+  .article__topic {
+    font-size: 11px;
+    color: var(--muted-2);
+  }
+
+  .article__title {
+    font-family: var(--display);
+    font-size: clamp(40px, 6.4vw, 76px);
+    line-height: 0.98;
+    letter-spacing: -0.03em;
+    margin: 0;
+    max-width: 22ch;
+    text-wrap: balance;
+    font-weight: 400;
+  }
+
+  .article__grid {
+    display: grid;
+    grid-template-columns: 216px minmax(0, 1fr) 240px;
+    gap: 56px;
+    align-items: start;
+  }
+
+  /* Grid items default to min-width:auto, which lets a wide code block push
+     the whole page sideways. */
+  .article__grid > * {
+    min-width: 0;
+  }
+
+  /* ---------- toc ---------- */
+  .toc {
+    position: sticky;
+    top: calc(var(--header-h) + 30px);
+    border-top: 1px solid var(--ink);
+    padding-top: 16px;
+  }
+
+  .toc__label,
+  .rail__label {
+    font-family: var(--sans);
+    font-size: 10.5px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--muted-2);
+    margin: 0 0 16px;
+  }
+
+  .toc__nav {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .toc__link {
+    font-family: var(--sans);
+    font-size: 13px;
+    line-height: 1.4;
+    padding: 7px 0 7px 12px;
+    color: var(--muted);
+    border-left: 2px solid var(--line);
+  }
+
+  .toc__link:hover,
+  .toc__link.is-active {
+    color: var(--ink);
+    border-left-color: var(--accent-bright);
+  }
+
+  .toc__meta {
+    border-top: 1px dotted var(--line-dot);
+    margin-top: 20px;
+    padding-top: 16px;
+    font-size: 10.5px;
+    color: var(--faint);
+    line-height: 1.9;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .toc__actions {
+    margin-top: 18px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .toc__btn {
+    font-family: var(--sans);
+    font-size: 11.5px;
+    font-weight: 600;
+    border: 1px solid var(--line-strong);
+    padding: 6px 11px;
+    color: var(--body);
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .toc__btn:hover {
+    border-color: var(--ink);
+    color: var(--ink);
+  }
+
+  /* ---------- rail ---------- */
+  .rail {
+    position: sticky;
+    top: calc(var(--header-h) + 30px);
+  }
+
+  .rail__block {
+    border-top: 1px solid var(--ink);
+    padding-top: 16px;
+    margin-bottom: 26px;
+  }
+
+  .rail__block--dotted {
+    border-top: 1px dotted var(--line-dot);
+    margin-bottom: 0;
+  }
+
+  .rail__template {
+    display: block;
+    color: var(--ink);
+  }
+
+  .rail__template:hover {
+    color: var(--accent);
+  }
+
+  .rail__shot {
+    height: 88px;
+    background: linear-gradient(135deg, var(--ink-panel-hover), var(--ink));
+    border: 1px solid var(--ink);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: flex-end;
+    padding: 10px;
+    font-size: 10px;
+    color: var(--green-soft);
+  }
+
+  .rail__name {
+    display: block;
+    font-family: var(--sans);
+    font-size: 14.5px;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  .rail__meta {
+    display: block;
+    font-size: 10.5px;
+    color: var(--faint);
+    margin-top: 6px;
+  }
+
+  .rail__related {
+    display: block;
+    padding: 10px 0;
+    border-bottom: 1px dotted var(--line-dot);
+    font-family: var(--serif);
+    font-size: 16px;
+    line-height: 1.35;
+    color: var(--ink);
+  }
+
+  .rail__related:hover {
+    color: var(--accent);
+  }
+
+  /* ---------- byline ---------- */
+  .byline {
+    border-top: 1px solid var(--ink);
+    margin-top: 56px;
+    padding-top: 26px;
+    display: flex;
+    gap: 22px;
+    align-items: flex-start;
+  }
+
+  .byline__portrait {
+    width: 66px;
+    height: 66px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: var(--paper-3);
+    border: 1px solid var(--line);
+    flex: none;
+  }
+
+  .byline__name {
+    font-family: var(--sans);
+    font-size: 15px;
+    font-weight: 600;
+    margin: 0 0 6px;
+  }
+
+  .byline__bio {
+    font-family: var(--serif);
+    font-weight: 300;
+    font-size: 17px;
+    line-height: 1.5;
+    color: var(--body);
+    max-width: 58ch;
+    margin: 0;
+  }
+
+  .byline__cite {
+    overflow-wrap: anywhere;
+    font-size: 10.5px;
+    color: var(--faint);
+    line-height: 1.7;
+    margin: 12px 0 0;
+    max-width: 60ch;
+  }
+
+  @media (max-width: 1080px) {
+    .article__grid {
+      grid-template-columns: 190px minmax(0, 1fr);
+      gap: 40px;
+    }
+    .rail {
+      grid-column: 1 / -1;
+      position: static;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 30px;
+      margin-top: 40px;
+    }
+    .rail__block {
+      margin-bottom: 0;
+    }
+  }
+
+  @media (max-width: 760px) {
+    .article__grid {
+      grid-template-columns: 1fr;
+    }
+    .toc {
+      position: static;
+    }
+    .rail {
+      grid-template-columns: 1fr;
+    }
+    .crumbs-wrap {
+      padding-top: 30px;
+    }
+    .crumbs {
+      margin-bottom: 26px;
+    }
+  }
+</style>
+
+<style is:global>
+  /* ============================================================
+     Prose — the rendered markdown body of an article or template
+     ============================================================ */
+  .prose {
+    font-family: var(--serif);
+    font-size: 20.5px;
+    line-height: 1.68;
+    color: var(--ink-2);
+    max-width: 720px;
+    min-width: 0;
+    counter-reset: section;
+  }
+
+  .prose .code-block {
+    max-width: 100%;
+  }
+
+  .prose__dek {
+    font-size: 24px;
+    line-height: 1.55;
+    font-weight: 300;
+    color: var(--ink);
+    margin: 0 0 34px;
+  }
+
+  .prose h2 {
+    font-family: var(--display);
+    font-size: clamp(30px, 3.4vw, 38px);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    margin: 52px 0 18px;
+    scroll-margin-top: calc(var(--header-h) + 30px);
+    font-weight: 400;
+    counter-increment: section;
+  }
+
+  .prose h2::before {
+    content: counter(section) ' · ';
+    color: var(--accent);
+  }
+
+  .prose h3 {
+    font-family: var(--sans);
+    font-size: 19px;
+    font-weight: 600;
+    margin: 38px 0 12px;
+    scroll-margin-top: calc(var(--header-h) + 30px);
+  }
+
+  .prose p {
+    margin: 0 0 26px;
+  }
+
+  .prose a {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+
+  .prose ol,
+  .prose ul {
+    margin: 0 0 30px;
+    padding-left: 26px;
+  }
+
+  .prose li {
+    margin-bottom: 12px;
+  }
+
+  .prose li::marker {
+    color: var(--faint);
+  }
+
+  .prose blockquote {
+    margin: 38px 0;
+    padding: 0 0 0 26px;
+    border-left: 3px solid var(--accent-bright);
+    font-family: var(--display);
+    font-size: clamp(24px, 2.8vw, 29px);
+    line-height: 1.3;
+    font-style: italic;
+    color: var(--ink-3);
+  }
+
+  .prose blockquote p {
+    margin: 0;
+  }
+
+  .prose strong {
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .prose code {
+    font-family: var(--mono);
+    font-size: 0.8em;
+    background: var(--paper-3);
+    padding: 1px 6px;
+  }
+
+  .prose pre {
+    margin: 0 0 34px;
+    padding: 18px 16px;
+    overflow-x: auto;
+    font-family: var(--mono);
+    font-size: 13.5px;
+    line-height: 1.85;
+    border: 1px solid var(--ink);
+  }
+
+  .prose pre code {
+    background: transparent;
+    padding: 0;
+    font-size: inherit;
+  }
+
+  /* When the enhancement script runs, the <pre> sits inside .code-block. */
+  .prose .code-block pre {
+    margin: 0;
+    border: 0;
+  }
+
+  .prose img {
+    height: auto;
+  }
+
+  /* ---------- callouts ---------- */
+  .callout {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    padding: 16px 20px;
+    margin: 0 0 38px;
+  }
+
+  .callout p {
+    margin: 0;
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--body);
+  }
+
+  .callout__label {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    padding-top: 2px;
+  }
+
+  .callout--errata {
+    background: #fbf3e8;
+    border: 1px solid #e4cfaf;
+  }
+
+  .callout--errata .callout__label {
+    color: var(--amber);
+  }
+
+  .callout--gotcha {
+    background: var(--paper-2);
+    border-left: 3px solid var(--ink);
+    margin: 0 0 34px;
+    padding: 18px 20px;
+  }
+
+  .callout--gotcha .callout__label {
+    color: var(--muted-2);
+  }
+
+  .callout--gotcha p {
+    font-size: 14.5px;
+    line-height: 1.55;
+  }
+
+  @media (max-width: 560px) {
+    .prose {
+      font-size: 18.5px;
+    }
+    .prose__dek {
+      font-size: 21px;
+    }
+    .callout {
+      flex-direction: column;
+      gap: 8px;
+    }
+  }
+</style>

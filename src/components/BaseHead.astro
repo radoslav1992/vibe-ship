@@ -1,0 +1,150 @@
+---
+import { SITE, AUTHOR } from '../data/site';
+import { abs, canonicalFrom, clampDescription, pageTitle } from '../lib/seo';
+
+interface Props {
+  title: string;
+  description: string;
+  /** Homepage titles are not suffixed with the site name. */
+  isHome?: boolean;
+  /** Path to the social image, e.g. `/og/forty-minute-security-pass.png`. */
+  image?: string;
+  imageAlt?: string;
+  type?: 'website' | 'article' | 'book' | 'profile';
+  publishedTime?: Date;
+  modifiedTime?: Date;
+  section?: string;
+  tags?: string[];
+  noindex?: boolean;
+  /** Extra <link rel="alternate"> feeds for this page. */
+  feeds?: { href: string; title: string }[];
+  /** Previous/next for paginated or sequential views. */
+  prev?: string;
+  next?: string;
+}
+
+const {
+  title,
+  description,
+  isHome = false,
+  image = '/og/default.png',
+  imageAlt,
+  type = 'website',
+  publishedTime,
+  modifiedTime,
+  section,
+  tags = [],
+  noindex = false,
+  feeds = [],
+  prev,
+  next,
+} = Astro.props;
+
+const canonical = canonicalFrom(Astro.url, Astro.site);
+const fullTitle = pageTitle(title, isHome);
+const desc = clampDescription(description);
+const ogImage = abs(image, Astro.site);
+---
+
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="generator" content={Astro.generator} />
+
+<title>{fullTitle}</title>
+<meta name="description" content={desc} />
+<link rel="canonical" href={canonical} />
+
+{
+  noindex ? (
+    <meta name="robots" content="noindex, follow" />
+  ) : (
+    <meta
+      name="robots"
+      content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
+    />
+  )
+}
+
+{prev && <link rel="prev" href={abs(prev, Astro.site)} />}
+{next && <link rel="next" href={abs(next, Astro.site)} />}
+
+<!-- Open Graph -->
+<meta property="og:type" content={type} />
+<meta property="og:site_name" content={SITE.name} />
+<meta property="og:title" content={fullTitle} />
+<meta property="og:description" content={desc} />
+<meta property="og:url" content={canonical} />
+<meta property="og:locale" content="en_GB" />
+<meta property="og:image" content={ogImage} />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:type" content="image/png" />
+<meta property="og:image:alt" content={imageAlt ?? title} />
+
+{
+  type === 'article' && (
+    <>
+      {publishedTime && (
+        <meta property="article:published_time" content={publishedTime.toISOString()} />
+      )}
+      {modifiedTime && (
+        <meta property="article:modified_time" content={modifiedTime.toISOString()} />
+      )}
+      <meta property="article:author" content={AUTHOR.name} />
+      {section && <meta property="article:section" content={section} />}
+      {tags.map((tag) => (
+        <meta property="article:tag" content={tag} />
+      ))}
+    </>
+  )
+}
+
+<!-- Twitter / X -->
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={fullTitle} />
+<meta name="twitter:description" content={desc} />
+<meta name="twitter:image" content={ogImage} />
+<meta name="twitter:image:alt" content={imageAlt ?? title} />
+<meta name="twitter:label1" content="Written by" />
+<meta name="twitter:data1" content={AUTHOR.name} />
+
+<!-- Feeds & discovery -->
+<link rel="alternate" type="application/rss+xml" title={`${SITE.name} — everything`} href="/rss.xml" />
+{
+  feeds.map((f) => (
+    <link rel="alternate" type="application/rss+xml" title={f.title} href={f.href} />
+  ))
+}
+<link rel="sitemap" href="/sitemap-index.xml" />
+<link rel="author" href="/about" />
+
+<!-- Icons & chrome -->
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="icon" href="/favicon.ico" sizes="32x32" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<link rel="manifest" href="/site.webmanifest" />
+<meta name="theme-color" content={SITE.themeColor} />
+<meta name="color-scheme" content="light" />
+
+<!-- Self-hosted fonts: no third-party request on the critical path -->
+<link
+  rel="preload"
+  href="/fonts/instrument-serif-400-normal-latin.woff2"
+  as="font"
+  type="font/woff2"
+  crossorigin
+/>
+<link
+  rel="preload"
+  href="/fonts/newsreader-400-normal-latin.woff2"
+  as="font"
+  type="font/woff2"
+  crossorigin
+/>
+<link
+  rel="preload"
+  href="/fonts/space-grotesk-500-normal-latin.woff2"
+  as="font"
+  type="font/woff2"
+  crossorigin
+/>

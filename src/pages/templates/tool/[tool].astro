@@ -1,0 +1,107 @@
+---
+import type { GetStaticPaths } from 'astro';
+import Base from '../../../layouts/Base.astro';
+import TemplateCard from '../../../components/TemplateCard.astro';
+import { TOOLS } from '../../../data/tools';
+import { getTemplates } from '../../../lib/content';
+
+export const getStaticPaths = (async () => {
+  const templates = await getTemplates();
+  return TOOLS.filter((tool) => templates.some((t) => t.data.tool === tool.id)).map((tool) => ({
+    params: { tool: tool.id },
+    props: { tool },
+  }));
+}) satisfies GetStaticPaths;
+
+const { tool } = Astro.props;
+const all = await getTemplates();
+const templates = all.filter((t) => t.data.tool === tool.id);
+const toolsWithTemplates = TOOLS.filter((t) => all.some((x) => x.data.tool === t.id));
+---
+
+<Base
+  title={`${tool.name} templates — scanned starting points`}
+  description={`Starter templates for ${tool.name} with authentication, row-level policies, server-side secrets, validation and rate limits already wired — and re-scanned on every publish.`}
+  nav="templates"
+  image="/og/templates.png"
+  breadcrumbs={[
+    { name: 'Home', href: '/' },
+    { name: 'Templates', href: '/templates' },
+    { name: tool.name, href: `/templates/tool/${tool.id}` },
+  ]}
+>
+  <div class="wrap page-body">
+    <p class="eyebrow">Templates · {tool.name}</p>
+    <h1 class="head__title">{tool.name} templates.</h1>
+    <p class="head__lede lede">{tool.description}</p>
+
+    <nav class="chip-row chips" aria-label="Filter by tool">
+      <a href="/templates" class="pill">All tools</a>
+      {
+        toolsWithTemplates.map((t) => (
+          <a
+            href={`/templates/tool/${t.id}`}
+            class="pill"
+            aria-current={t.id === tool.id ? 'true' : undefined}
+          >
+            {t.name}
+          </a>
+        ))
+      }
+    </nav>
+
+    <div class="grid">
+      {templates.map((template) => <TemplateCard template={template} />)}
+    </div>
+  </div>
+</Base>
+
+<style>
+  .page-body {
+    padding-top: 66px;
+    padding-bottom: 80px;
+  }
+
+  .page-body > .eyebrow {
+    margin: 0 0 20px;
+  }
+
+  .head__title {
+    font-family: var(--display);
+    font-size: clamp(38px, 5.4vw, 62px);
+    line-height: 0.99;
+    letter-spacing: -0.028em;
+    margin: 0 0 18px;
+    font-weight: 400;
+  }
+
+  .head__lede {
+    font-size: 19px;
+    max-width: 62ch;
+    margin: 0;
+    padding-bottom: 26px;
+    border-bottom: 1px solid var(--ink);
+  }
+
+  .chips {
+    padding: 24px 0 34px;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 26px;
+  }
+
+  @media (max-width: 1000px) {
+    .grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (max-width: 640px) {
+    .grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

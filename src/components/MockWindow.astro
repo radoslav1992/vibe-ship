@@ -1,0 +1,198 @@
+---
+/** The abstract browser-chrome screenshot placeholder from the design. */
+interface Props {
+  height?: string;
+  label?: string;
+  size?: 'sm' | 'lg';
+}
+
+const { height = '172px', label, size = 'sm' } = Astro.props;
+---
+
+<div class="mock" style={`height:${height}`} aria-hidden="true">
+  <div class:list={['mock__frame', size === 'lg' && 'mock__frame--lg']}>
+    <div class="mock__bar">
+      <span class="mock__dot mock__dot--live"></span>
+      <span class="mock__dot"></span>
+      <span class="mock__dot"></span>
+      {label && <span class="mock__label mono">{label}</span>}
+    </div>
+    <div class="mock__body">
+      <div class="mock__rail">
+        {size === 'lg' && (
+          <>
+            <span class="mock__rail-line"></span>
+            <span class="mock__rail-line"></span>
+            <span class="mock__rail-line mock__rail-line--short"></span>
+          </>
+        )}
+      </div>
+      <div class="mock__content">
+        <div class="mock__title"></div>
+        <div class="mock__line"></div>
+        <div class="mock__line mock__line--short"></div>
+        <div class="mock__tiles">
+          <div></div>
+          <div></div>
+          {size === 'lg' && <div class="mock__tile--accent"></div>}
+        </div>
+      </div>
+    </div>
+  </div>
+  <slot />
+</div>
+
+<style>
+  .mock {
+    background: linear-gradient(150deg, var(--paper-3), #f7f4ec);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .mock__frame {
+    position: absolute;
+    inset: 14px;
+    border: 1px solid var(--line);
+    background: #fff;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .mock__frame--lg {
+    inset: 20px;
+  }
+
+  .mock__bar {
+    height: 22px;
+    border-bottom: 1px solid var(--paper-3);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0 8px;
+  }
+
+  .mock__frame--lg .mock__bar {
+    height: 30px;
+    gap: 5px;
+    padding: 0 12px;
+  }
+
+  .mock__dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--line);
+    display: block;
+    flex: none;
+  }
+
+  .mock__frame--lg .mock__dot {
+    width: 7px;
+    height: 7px;
+  }
+
+  .mock__dot--live {
+    background: var(--accent-bright);
+  }
+
+  .mock__frame--lg .mock__dot:nth-child(2) {
+    background: #e4cfaf;
+  }
+
+  .mock__label {
+    margin-left: auto;
+    font-size: 9.5px;
+    color: var(--faint);
+  }
+
+  .mock__body {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 34px 1fr;
+    gap: 8px;
+    padding: 10px;
+    min-height: 0;
+  }
+
+  .mock__frame--lg .mock__body {
+    grid-template-columns: 62px 1fr;
+    gap: 12px;
+    padding: 14px;
+  }
+
+  .mock__rail {
+    background: var(--paper-5);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px;
+  }
+
+  .mock__rail-line {
+    height: 6px;
+    background: #e2dcce;
+    display: block;
+  }
+
+  .mock__rail-line--short {
+    width: 70%;
+  }
+
+  .mock__content {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-height: 0;
+  }
+
+  .mock__frame--lg .mock__content {
+    gap: 9px;
+  }
+
+  .mock__title {
+    height: 14px;
+    background: var(--paper-3);
+    width: 60%;
+  }
+
+  .mock__frame--lg .mock__title {
+    height: 20px;
+    width: 52%;
+  }
+
+  .mock__line {
+    height: 7px;
+    background: var(--paper-5);
+  }
+
+  .mock__frame--lg .mock__line {
+    height: 8px;
+  }
+
+  .mock__line--short {
+    width: 80%;
+  }
+
+  .mock__tiles {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-top: 4px;
+    min-height: 0;
+  }
+
+  .mock__frame--lg .mock__tiles {
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 9px;
+    margin-top: 6px;
+  }
+
+  .mock__tiles > * {
+    background: var(--paper-5);
+  }
+
+  .mock__tile--accent {
+    background: var(--paper-3) !important;
+  }
+</style>

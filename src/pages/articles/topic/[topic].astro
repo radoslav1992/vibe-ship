@@ -1,0 +1,45 @@
+---
+import type { GetStaticPaths } from 'astro';
+import Base from '../../../layouts/Base.astro';
+import ArticleIndex from '../../../components/ArticleIndex.astro';
+import { TOPICS, topicSlug } from '../../../data/site';
+import { getArticles, getToolCounts } from '../../../lib/content';
+
+export const getStaticPaths = (async () => {
+  return TOPICS.map((topic) => ({ params: { topic: topicSlug(topic) }, props: { topic } }));
+}) satisfies GetStaticPaths;
+
+const { topic } = Astro.props;
+const [all, tools] = await Promise.all([getArticles(), getToolCounts()]);
+const articles = all.filter((a) => a.data.topic === topic);
+---
+
+<Base
+  title={`${topic} — articles across every AI coding tool`}
+  description={`Everything filed under ${topic}: working notes on building real software with AI coding tools, across all ten tracks.`}
+  nav="articles"
+  image="/og/articles.png"
+  breadcrumbs={[
+    { name: 'Home', href: '/' },
+    { name: 'Articles', href: '/articles' },
+    { name: topic, href: `/articles/topic/${topicSlug(topic)}` },
+  ]}
+>
+  <div class="wrap page-body">
+    <ArticleIndex
+      heading={topic}
+      eyebrow={`Articles · ${topic.toLowerCase()}`}
+      articles={articles}
+      total={all.length}
+      tools={tools}
+      activeTopic={topic}
+    />
+  </div>
+</Base>
+
+<style>
+  .page-body {
+    padding-top: 66px;
+    padding-bottom: 80px;
+  }
+</style>

@@ -1,0 +1,140 @@
+---
+import Base from '../layouts/Base.astro';
+import { getArticles, toolNameOf } from '../lib/content';
+
+const articles = (await getArticles()).slice(0, 5);
+---
+
+<Base
+  title="Page not found"
+  description="Nothing at this address. Search the site or start from the newest writing."
+  noindex
+>
+  <div class="wrap page-body">
+    <div class="grid">
+      <div>
+        <p class="code mono">HTTP 404 · nothing at this address</p>
+        <h1 class="title">This one hallucinated.</h1>
+        <p class="body">
+          Either the URL was invented, or I moved something and didn't leave a redirect. If a link
+          on this site brought you here, that's my bug — tell me and I'll fix it.
+        </p>
+        <div class="actions">
+          <button type="button" class="btn btn-solid" data-search-open>Search the site ⌘K</button>
+          <a href="/" class="btn btn-outline">Home</a>
+        </div>
+      </div>
+
+      <div class="panel">
+        <p class="panel__head mono">Most-read instead</p>
+        {
+          articles.map((a) => (
+            <a href={`/articles/${a.id}`} class="panel__row">
+              <span class="panel__title">{a.data.title}</span>
+              <span class="panel__tool mono">{toolNameOf(a)}</span>
+            </a>
+          ))
+        }
+      </div>
+    </div>
+  </div>
+</Base>
+
+<style>
+  .page-body {
+    padding-top: 96px;
+    padding-bottom: 90px;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 62px;
+    align-items: start;
+  }
+
+  .code {
+    font-size: 12px;
+    color: var(--accent);
+    margin: 0 0 24px;
+  }
+
+  .title {
+    font-family: var(--display);
+    font-size: clamp(52px, 8vw, 96px);
+    line-height: 0.92;
+    letter-spacing: -0.035em;
+    margin: 0 0 24px;
+    font-weight: 400;
+  }
+
+  .body {
+    font-family: var(--serif);
+    font-weight: 300;
+    font-size: 21px;
+    line-height: 1.55;
+    color: var(--body);
+    max-width: 52ch;
+    margin: 0 0 32px;
+  }
+
+  .actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .panel {
+    border: 1px solid var(--ink);
+  }
+
+  .panel__head {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 14px 20px;
+    font-size: 10.5px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin: 0;
+  }
+
+  .panel__row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 18px;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--line);
+    color: var(--ink);
+    align-items: baseline;
+  }
+
+  .panel__row:last-child {
+    border-bottom: 0;
+  }
+
+  .panel__row:hover {
+    background: var(--paper-2);
+    color: var(--accent);
+  }
+
+  .panel__title {
+    font-family: var(--serif);
+    font-size: 18px;
+    line-height: 1.35;
+  }
+
+  .panel__tool {
+    font-size: 10px;
+    color: var(--faint);
+  }
+
+  @media (max-width: 900px) {
+    .grid {
+      grid-template-columns: 1fr;
+      gap: 40px;
+    }
+    .page-body {
+      padding-top: 60px;
+    }
+  }
+</style>

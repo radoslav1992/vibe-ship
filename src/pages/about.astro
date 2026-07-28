@@ -1,0 +1,523 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import JsonLd from '../components/JsonLd.astro';
+import portrait from '../assets/portrait.jpg';
+import stage from '../assets/stage.jpg';
+import { AUTHOR, SITE } from '../data/site';
+import { abs } from '../lib/seo';
+
+const machinery = [
+  {
+    path: '/rss.xml',
+    name: 'Feeds, per tool',
+    body: 'One global feed plus a feed per tool track, so you can follow only Claude Code. Full article text, no tracking pixels.',
+    note: 'generated at build from the same index',
+    href: '/rss.xml',
+  },
+  {
+    path: '⌘K',
+    name: 'Search',
+    body: 'A static index built at deploy time — articles, templates and chapter titles. Runs in the browser, sends nothing anywhere.',
+    note: 'try it: press ⌘K',
+    href: null,
+  },
+  {
+    path: '/subscribe',
+    name: 'Email',
+    body: 'Double opt-in, per-track selection, one-click unsubscribe, and the archive is public so you can read before you sign up.',
+    note: 'no address required to read anything',
+    href: null,
+  },
+  {
+    path: '/sitemap.xml',
+    name: 'Sitemap',
+    body: 'Every article, template and chapter with a real last-modified date taken from git, not from the build clock.',
+    note: 'lastmod from commit history',
+    href: '/sitemap-index.xml',
+  },
+  {
+    path: '/robots.txt',
+    name: 'Robots',
+    body: 'Search crawlers welcome everywhere. Points at the sitemap and at llms.txt rather than blocking by user agent.',
+    note: 'no dark patterns',
+    href: '/robots.txt',
+  },
+  {
+    path: '/llms.txt',
+    name: 'llms.txt',
+    body: 'A plain-text map of the site for language models: what each section is, canonical URLs, licence, and how to cite a correction.',
+    note: 'plus /llms-full.txt',
+    href: '/llms.txt',
+  },
+];
+
+const profilePage = {
+  '@context': 'https://schema.org',
+  '@type': 'ProfilePage',
+  url: abs('/about', Astro.site),
+  mainEntity: {
+    '@type': 'Person',
+    '@id': `${abs('/about', Astro.site)}#person`,
+    name: AUTHOR.name,
+    jobTitle: AUTHOR.jobTitle,
+    description: AUTHOR.bio,
+    email: `mailto:${AUTHOR.email}`,
+    image: abs('/og/about.png', Astro.site),
+    address: { '@type': 'PostalAddress', addressLocality: 'Sofia', addressCountry: 'BG' },
+    knowsAbout: [...AUTHOR.knowsAbout],
+    sameAs: [AUTHOR.linkedin, AUTHOR.github],
+    worksFor: { '@type': 'Organization', name: SITE.name },
+  },
+};
+---
+
+<Base
+  title={`About — ${AUTHOR.name}`}
+  description="Radoslav Dodnikov: senior AI data engineer, PhD candidate in computer science, and instructor in generative AI and natural language processing. Why this site exists and how it is built."
+  type="profile"
+  nav="about"
+  image="/og/about.png"
+  breadcrumbs={[
+    { name: 'Home', href: '/' },
+    { name: 'About', href: '/about' },
+  ]}
+>
+  <JsonLd slot="head" schema={profilePage} />
+
+  <div class="wrap page-body">
+    <p class="eyebrow">About</p>
+
+    <div class="about">
+      <div>
+        <h1 class="about__title">Written by one person who ships and grades.</h1>
+
+        <div class="about__body">
+          <p class="about__lead">
+            I'm {AUTHOR.name}. I work as a senior AI data engineer, I'm a PhD candidate in computer
+            science, and I teach generative AI and natural language processing at university level.
+          </p>
+          <p>
+            The day job is data and retrieval systems: pipelines, embeddings, retrieval-augmented
+            generation, agent graphs, and the unglamorous work of making a language model behave the
+            same way twice. Before that, several years of enterprise Java — Spring, Hibernate, JPA —
+            which is where I learned what maintenance actually costs.
+          </p>
+          <p>
+            The doctorate is on the same problem from the other side: how far you can trust
+            generated software, and what evidence would justify that trust. Which makes the writing
+            here a research notebook that happens to be useful.
+          </p>
+          <p>
+            The teaching keeps me honest. Every semester a room full of students hands in work built
+            with these tools, and every semester the same failures come back in a different shade.
+            Grading a hundred generated projects will teach you more about where models break than
+            any benchmark.
+          </p>
+          <p>
+            I also spent a couple of years as a technical trainer teaching Java and web development,
+            which is why everything here is structured as a sequence you can run rather than a set
+            of opinions you can nod at.
+          </p>
+        </div>
+
+        <div class="facts">
+          <div class="facts__cell">
+            <p class="facts__label mono">Day job</p>
+            <p class="facts__value">Senior AI data engineer — retrieval, agent graphs, local models</p>
+          </div>
+          <div class="facts__cell">
+            <p class="facts__label mono">Research</p>
+            <p class="facts__value">PhD candidate, computer science — trust in generated software</p>
+          </div>
+          <div class="facts__cell">
+            <p class="facts__label mono">Teaching</p>
+            <p class="facts__value">Instructor — generative AI &amp; natural language processing</p>
+          </div>
+        </div>
+
+        <div class="pledge">
+          <p>
+            <strong>What I won't do here:</strong> pretend a tool is good because it paid me, review
+            something I haven't shipped with, or leave a broken instruction standing. Corrections go
+            in the <a href="/changelog">changelog</a> with a date.
+          </p>
+          <p>
+            Talk to me: <a href={`mailto:${AUTHOR.email}`}>email</a> ·{' '}
+            <a href={AUTHOR.linkedin} rel="me noopener">LinkedIn</a> · <a href="/rss.xml">RSS</a>
+          </p>
+        </div>
+      </div>
+
+      <aside class="portraits">
+        <Image
+          src={portrait}
+          alt={`${AUTHOR.name}, portrait`}
+          widths={[440, 720]}
+          sizes="(max-width: 900px) 100vw, 400px"
+          class="portraits__img"
+          loading="eager"
+        />
+        <p class="portraits__caption mono">
+          {AUTHOR.location} · writes in English, teaches in Bulgarian
+        </p>
+        <Image
+          src={stage}
+          alt="Speaking at a conference about evaluating generated code"
+          widths={[440, 720]}
+          sizes="(max-width: 900px) 100vw, 400px"
+          class="portraits__img portraits__img--gap"
+          loading="lazy"
+        />
+        <p class="portraits__caption mono portraits__caption--last">
+          Conference talk, 2026 — on evaluating generated code
+        </p>
+      </aside>
+    </div>
+  </div>
+
+  <section class="machinery">
+    <div class="wrap machinery__inner">
+      <div class="machinery__head">
+        <h2 class="section-title">How the site works</h2>
+        <span class="mono machinery__note">no page of its own · build-time unless noted</span>
+      </div>
+
+      <div class="machinery__grid">
+        {
+          machinery.map((m) => (
+            <div class="cell">
+              <p class="cell__path mono">
+                {m.href ? <a href={m.href}>{m.path}</a> : m.path}
+              </p>
+              <p class="cell__name">{m.name}</p>
+              <p class="cell__body">{m.body}</p>
+              <p class="cell__note mono">{m.note}</p>
+            </div>
+          ))
+        }
+
+        <div class="cell cell--wide">
+          <div class="cell__text">
+            <p class="cell__path mono">/og/[slug].png</p>
+            <p class="cell__name">Social images</p>
+            <p class="cell__body">
+              One card per article, template, book and track, rendered from the same type and
+              palette as the page itself. No screenshot service, no request-time rendering.
+            </p>
+            <p class="cell__note mono">rendered per page at build, cached forever</p>
+          </div>
+          <div class="og" aria-hidden="true">
+            <span class="og__tag">Claude Code · Security</span>
+            <span class="og__title">The forty-minute security pass</span>
+            <span class="og__foot">
+              <span class="og__brand">VibeShip</span>
+              <span class="og__dims mono">1200 × 630</span>
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .page-body {
+    padding-top: 66px;
+    padding-bottom: 40px;
+  }
+
+  .page-body > .eyebrow {
+    margin: 0 0 22px;
+  }
+
+  .about {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 62px;
+    align-items: start;
+  }
+
+  .about__title {
+    font-family: var(--display);
+    font-size: clamp(40px, 5.8vw, 70px);
+    line-height: 0.98;
+    letter-spacing: -0.03em;
+    margin: 0 0 28px;
+    max-width: 20ch;
+    font-weight: 400;
+  }
+
+  .about__body {
+    font-family: var(--serif);
+    font-size: 21px;
+    line-height: 1.66;
+    color: var(--ink-2);
+    max-width: 62ch;
+  }
+
+  .about__body p {
+    margin: 0 0 24px;
+  }
+
+  .about__lead {
+    font-size: 24px;
+    font-weight: 300;
+  }
+
+  .facts {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    background: var(--line);
+    border: 1px solid var(--line);
+    margin-top: 46px;
+  }
+
+  .facts__cell {
+    background: var(--paper-2);
+    padding: 22px;
+  }
+
+  .facts__label {
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--faint);
+    margin: 0 0 10px;
+  }
+
+  .facts__value {
+    font-family: var(--serif);
+    font-size: 18px;
+    line-height: 1.4;
+    margin: 0;
+  }
+
+  .pledge {
+    margin-top: 40px;
+    border-top: 1px solid var(--ink);
+    padding-top: 20px;
+    font-family: var(--serif);
+    font-size: 19px;
+    line-height: 1.6;
+    color: var(--body);
+    max-width: 62ch;
+  }
+
+  .pledge p {
+    margin: 0 0 16px;
+  }
+
+  .pledge p:last-child {
+    margin: 0;
+  }
+
+  .pledge strong {
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .portraits__img {
+    width: 100%;
+    height: auto;
+    display: block;
+    border: 1px solid var(--line);
+    background: var(--paper-3);
+  }
+
+  .portraits__img--gap {
+    margin-top: 26px;
+  }
+
+  .portraits__caption {
+    font-size: 10.5px;
+    color: var(--faint);
+    padding: 10px 0 26px;
+    border-bottom: 1px solid var(--line);
+    margin: 0;
+  }
+
+  .portraits__caption--last {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+
+  /* ---------- machinery ---------- */
+  .machinery {
+    background: var(--ink);
+    color: var(--paper);
+    margin-top: 60px;
+  }
+
+  .machinery__inner {
+    padding-top: 66px;
+    padding-bottom: 66px;
+  }
+
+  .machinery__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    border-top: 1px solid rgba(245, 242, 235, 0.25);
+    padding-top: 18px;
+    margin-bottom: 34px;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .machinery__head .section-title {
+    color: var(--paper);
+  }
+
+  .machinery__note {
+    font-size: 11px;
+    color: rgba(245, 242, 235, 0.45);
+  }
+
+  .machinery__grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    background: rgba(245, 242, 235, 0.16);
+  }
+
+  .cell {
+    background: var(--ink-panel);
+    padding: 26px;
+    min-height: 178px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .cell__path {
+    font-size: 10.5px;
+    color: var(--gold);
+    margin: 0 0 12px;
+  }
+
+  .cell__path a {
+    color: var(--gold);
+  }
+
+  .cell__path a:hover {
+    color: var(--paper);
+  }
+
+  .cell__name {
+    font-family: var(--sans);
+    font-size: 17px;
+    font-weight: 600;
+    margin: 0 0 10px;
+  }
+
+  .cell__body {
+    font-family: var(--serif);
+    font-weight: 300;
+    font-size: 16px;
+    line-height: 1.5;
+    color: rgba(245, 242, 235, 0.66);
+    margin: 0;
+  }
+
+  .cell__note {
+    font-size: 10px;
+    color: rgba(245, 242, 235, 0.4);
+    margin: 14px 0 0;
+    padding-top: 0;
+    margin-top: auto;
+  }
+
+  .cell--wide {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    gap: 30px;
+    align-items: flex-start;
+  }
+
+  .cell__text {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-self: stretch;
+  }
+
+  .cell--wide .og {
+    width: 300px;
+    flex: none;
+  }
+
+  .og {
+    width: 100%;
+    aspect-ratio: 1200 / 630;
+    background: linear-gradient(135deg, var(--paper), var(--paper-3));
+    border: 1px solid rgba(245, 242, 235, 0.2);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .og__tag {
+    font-family: var(--sans);
+    font-size: 8px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .og__title {
+    font-family: var(--display);
+    font-size: 19px;
+    line-height: 1.06;
+    color: var(--ink);
+    margin-top: 8px;
+  }
+
+  .og__foot {
+    margin-top: auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+
+  .og__brand {
+    font-family: var(--display);
+    font-size: 12px;
+    color: var(--ink);
+  }
+
+  .og__dims {
+    font-size: 7px;
+    color: var(--faint);
+  }
+
+  @media (max-width: 1000px) {
+    .about {
+      grid-template-columns: 1fr;
+      gap: 40px;
+    }
+    .machinery__grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (max-width: 700px) {
+    .facts,
+    .machinery__grid {
+      grid-template-columns: 1fr;
+    }
+    .cell--wide {
+      flex-direction: column;
+      gap: 16px;
+    }
+    .cell--wide .og {
+      width: 100%;
+    }
+    .about__body {
+      font-size: 19px;
+    }
+    .about__lead {
+      font-size: 21px;
+    }
+  }
+</style>

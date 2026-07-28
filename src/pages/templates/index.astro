@@ -1,0 +1,207 @@
+---
+import Base from '../../layouts/Base.astro';
+import TemplateCard from '../../components/TemplateCard.astro';
+import JsonLd from '../../components/JsonLd.astro';
+import { TOOLS } from '../../data/tools';
+import { getTemplates, isoDate } from '../../lib/content';
+import { abs } from '../../lib/seo';
+
+const templates = await getTemplates();
+
+// Coverage is counted from the scan data rather than typed in, so the summary
+// can never drift from the individual template pages.
+const checkNames = templates[0]?.data.scan.checks.map((c) => c.name) ?? [];
+const coverage = checkNames.map((name) => ({
+  name,
+  clean: templates.filter((t) => t.data.scan.checks.find((c) => c.name === name)?.clean).length,
+  total: templates.length,
+}));
+
+const lastRun = templates
+  .map((t) => t.data.scan.date)
+  .sort((a, b) => b.valueOf() - a.valueOf())[0];
+
+const toolsWithTemplates = TOOLS.filter((tool) =>
+  templates.some((t) => t.data.tool === tool.id),
+);
+
+const itemList = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: 'VibeShip templates',
+  numberOfItems: templates.length,
+  itemListElement: templates.map((t, i) => ({
+    '@type': 'ListItem',
+    position: i + 1,
+    url: abs(`/templates/${t.id}`, Astro.site),
+    name: t.data.name,
+  })),
+};
+---
+
+<Base
+  title="Templates — starting points that are safe on day one"
+  description="Twelve starter templates for AI coding tools, each shipping with auth, row-level policies, server-side secrets, validation and rate limits — re-scanned on every publish."
+  nav="templates"
+  image="/og/templates.png"
+  breadcrumbs={[
+    { name: 'Home', href: '/' },
+    { name: 'Templates', href: '/templates' },
+  ]}
+>
+  <JsonLd slot="head" schema={itemList} />
+
+  <div class="wrap page-body">
+    <p class="eyebrow">Templates</p>
+
+    <div class="head">
+      <div>
+        <h1 class="head__title">Starting points that are safe on day one.</h1>
+        <p class="head__lede lede">
+          Every template ships with authentication, row-level database policies, server-side secret
+          handling, input validation and rate limits already wired — and is re-scanned on every
+          publish. The scan output is printed on the template's own page, pass or fail, with the
+          date.
+        </p>
+      </div>
+
+      <div class="coverage">
+        <h2 class="coverage__label mono">Scan coverage</h2>
+        <dl class="coverage__grid mono">
+          {
+            coverage.map((c) => (
+              <>
+                <dt>{c.name}</dt>
+                <dd class={c.clean === c.total ? 'is-clean' : 'is-warn'}>
+                  {c.clean}/{c.total}
+                </dd>
+              </>
+            ))
+          }
+        </dl>
+        <p class="coverage__foot mono">
+          last full run {lastRun ? isoDate(lastRun) : '—'} · <a href="/scan-report.json">report.json</a>
+        </p>
+      </div>
+    </div>
+
+    <nav class="chip-row chips" aria-label="Filter by tool">
+      <span class="pill" aria-current="true">All tools</span>
+      {
+        toolsWithTemplates.map((tool) => (
+          <a href={`/templates/tool/${tool.id}`} class="pill">
+            {tool.name}
+          </a>
+        ))
+      }
+    </nav>
+
+    <div class="grid">
+      {templates.map((template) => <TemplateCard template={template} />)}
+    </div>
+  </div>
+</Base>
+
+<style>
+  .page-body {
+    padding-top: 66px;
+    padding-bottom: 80px;
+  }
+
+  .page-body > .eyebrow {
+    margin: 0 0 20px;
+  }
+
+  .head {
+    display: grid;
+    grid-template-columns: 1.25fr 0.75fr;
+    gap: 56px;
+    align-items: end;
+    padding-bottom: 30px;
+    border-bottom: 1px solid var(--ink);
+  }
+
+  .head__title {
+    font-family: var(--display);
+    font-size: clamp(38px, 5.4vw, 66px);
+    line-height: 0.99;
+    letter-spacing: -0.028em;
+    margin: 0 0 20px;
+    max-width: 22ch;
+    font-weight: 400;
+  }
+
+  .head__lede {
+    font-size: 20px;
+    max-width: 62ch;
+    margin: 0;
+  }
+
+  .coverage {
+    border: 1px solid var(--ink);
+    padding: 22px;
+  }
+
+  .coverage__label {
+    font-size: 10.5px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted-2);
+    margin: 0 0 14px;
+    font-weight: 400;
+  }
+
+  .coverage__grid {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px 14px;
+    font-size: 12px;
+    color: var(--body);
+    margin: 0;
+  }
+
+  .coverage__grid dt,
+  .coverage__grid dd {
+    margin: 0;
+  }
+
+  .coverage__grid .is-clean {
+    color: var(--green);
+  }
+
+  .coverage__grid .is-warn {
+    color: var(--amber);
+  }
+
+  .coverage__foot {
+    margin: 14px 0 0;
+    font-size: 10.5px;
+    color: var(--faint);
+  }
+
+  .chips {
+    padding: 24px 0 34px;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 26px;
+  }
+
+  @media (max-width: 1000px) {
+    .head {
+      grid-template-columns: 1fr;
+      gap: 30px;
+    }
+    .grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (max-width: 640px) {
+    .grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

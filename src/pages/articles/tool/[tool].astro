@@ -1,0 +1,58 @@
+---
+import type { GetStaticPaths } from 'astro';
+import Base from '../../../layouts/Base.astro';
+import ArticleIndex from '../../../components/ArticleIndex.astro';
+import { TOOLS } from '../../../data/tools';
+import { getArticles, getToolCounts } from '../../../lib/content';
+
+export const getStaticPaths = (async () => {
+  return TOOLS.map((tool) => ({ params: { tool: tool.id }, props: { tool } }));
+}) satisfies GetStaticPaths;
+
+const { tool } = Astro.props;
+const [all, tools] = await Promise.all([getArticles(), getToolCounts()]);
+const articles = all.filter((a) => a.data.tool === tool.id);
+---
+
+<Base
+  title={`${tool.name} — articles and field notes`}
+  description={tool.description}
+  nav="articles"
+  image={`/og/tool-${tool.id}.png`}
+  feeds={[{ href: `/rss/${tool.id}.xml`, title: `VibeShip — ${tool.name}` }]}
+  breadcrumbs={[
+    { name: 'Home', href: '/' },
+    { name: 'Articles', href: '/articles' },
+    { name: tool.name, href: `/articles/tool/${tool.id}` },
+  ]}
+>
+  <div class="wrap page-body">
+    <ArticleIndex
+      heading={tool.name}
+      eyebrow="Articles · newest first"
+      intro={tool.description}
+      articles={articles}
+      total={all.length}
+      tools={tools}
+      activeTool={tool.id}
+    />
+
+    <p class="track-feed mono">
+      Follow this track only: <a href={`/rss/${tool.id}.xml`}>/rss/{tool.id}.xml</a> ·{' '}
+      <a href="/templates">templates for {tool.name}</a>
+    </p>
+  </div>
+</Base>
+
+<style>
+  .page-body {
+    padding-top: 66px;
+    padding-bottom: 80px;
+  }
+
+  .track-feed {
+    font-size: 11.5px;
+    color: var(--faint);
+    padding-top: 30px;
+  }
+</style>

@@ -1,0 +1,30 @@
+---
+import type { ToolWithCounts } from '../lib/content';
+
+interface Props {
+  tools: ToolWithCounts[];
+  /** `tall` is the variant used on the articles gate. */
+  variant?: 'default' | 'tall';
+}
+
+const { tools, variant = 'default' } = Astro.props;
+---
+
+<div class="tool-grid">
+  {
+    tools.map((tool) => (
+      <a
+        href={`/articles/tool/${tool.id}`}
+        class:list={['tool-card', variant === 'tall' && 'tool-card--tall']}
+      >
+        <span class="tool-card__mark">{tool.mark}</span>
+        <span class="tool-card__name">{tool.name}</span>
+        <span class="tool-card__blurb">{tool.blurb}</span>
+        <span class="tool-card__counts">
+          {tool.articleCount} article{tool.articleCount === 1 ? '' : 's'} · {tool.templateCount}{' '}
+          template{tool.templateCount === 1 ? '' : 's'}
+        </span>
+      </a>
+    ))
+  }
+</div>

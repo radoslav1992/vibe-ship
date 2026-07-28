@@ -1,0 +1,55 @@
+---
+import Base from '../../layouts/Base.astro';
+import ArticleIndex from '../../components/ArticleIndex.astro';
+import JsonLd from '../../components/JsonLd.astro';
+import { getArticles, getToolCounts } from '../../lib/content';
+import { abs } from '../../lib/seo';
+
+const [articles, tools] = await Promise.all([getArticles(), getToolCounts()]);
+
+const collectionPage = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: 'Articles',
+  url: abs('/articles', Astro.site),
+  description:
+    'Working notes on building software with AI coding tools, filed per tool and per topic.',
+  hasPart: articles.map((a) => ({
+    '@type': 'BlogPosting',
+    headline: a.data.title,
+    url: abs(`/articles/${a.id}`, Astro.site),
+    datePublished: a.data.date.toISOString(),
+  })),
+};
+---
+
+<Base
+  title="Articles — one track per AI coding tool"
+  description="Working notes on building real software with AI coding tools. Filed per tool, because Claude Code, Lovable and Cursor fail in completely different ways."
+  nav="articles"
+  image="/og/articles.png"
+  breadcrumbs={[
+    { name: 'Home', href: '/' },
+    { name: 'Articles', href: '/articles' },
+  ]}
+>
+  <JsonLd slot="head" schema={collectionPage} />
+
+  <div class="wrap page-body">
+    <ArticleIndex
+      heading="Everything, newest first"
+      eyebrow="Articles · newest first"
+      articles={articles}
+      total={articles.length}
+      tools={tools}
+      showChooser
+    />
+  </div>
+</Base>
+
+<style>
+  .page-body {
+    padding-top: 66px;
+    padding-bottom: 80px;
+  }
+</style>

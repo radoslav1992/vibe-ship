@@ -1,0 +1,185 @@
+---
+import Base from '../../layouts/Base.astro';
+import BookCover from '../../components/BookCover.astro';
+import JsonLd from '../../components/JsonLd.astro';
+import { getBooks } from '../../lib/content';
+import { abs } from '../../lib/seo';
+
+const books = await getBooks();
+
+const itemList = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: 'Books, guides and course material',
+  numberOfItems: books.length,
+  itemListElement: books.map((b, i) => ({
+    '@type': 'ListItem',
+    position: i + 1,
+    url: abs(`/books/${b.id}`, Astro.site),
+    name: b.data.title,
+  })),
+};
+---
+
+<Base
+  title="Books, guides & course material"
+  description="Longer arguments that don't fit in a post: two books on shipping generated code safely, plus a free CC BY-SA course pack of slides, labs and a grading rubric."
+  nav="books"
+  image="/og/books.png"
+  breadcrumbs={[
+    { name: 'Home', href: '/' },
+    { name: 'Books', href: '/books' },
+  ]}
+>
+  <JsonLd slot="head" schema={itemList} />
+
+  <div class="wrap page-body">
+    <p class="eyebrow">Books, guides &amp; course material</p>
+    <h1 class="head__title">Longer arguments that don't fit in a post.</h1>
+    <p class="head__lede lede">
+      Each book has a free ungated chapter — no address required — and an errata line that points at
+      the <a href="/changelog">changelog</a>. Course handouts and slide decks are free.
+    </p>
+
+    {
+      books.map((book) => (
+        <article class="book">
+          <BookCover book={book} size="md" href={`/books/${book.id}`} />
+
+          <div>
+            <a href={`/books/${book.id}`} class="book__title">
+              {book.data.title}
+            </a>
+            <p class="book__dek">{book.data.dek}</p>
+            <div class="book__tools">
+              {book.data.tools.map((t) => (
+                <span class="book__tool mono">{t}</span>
+              ))}
+            </div>
+            <a href={`/books/${book.id}`} class="link-more">
+              Contents, sample chapter &amp; buy links →
+            </a>
+          </div>
+
+          <div class="book__facts mono">
+            <span>{book.data.meta}</span>
+            <span>{book.data.formats}</span>
+            <span class="book__price">{book.data.price}</span>
+            <a href={`/books/${book.id}#free-chapter`}>free chapter</a>
+          </div>
+        </article>
+      ))
+    }
+  </div>
+</Base>
+
+<style>
+  .page-body {
+    padding-top: 66px;
+    padding-bottom: 80px;
+  }
+
+  .page-body > .eyebrow {
+    margin: 0 0 20px;
+  }
+
+  .head__title {
+    font-family: var(--display);
+    font-size: clamp(38px, 5.4vw, 66px);
+    line-height: 0.99;
+    letter-spacing: -0.028em;
+    margin: 0 0 20px;
+    max-width: 24ch;
+    font-weight: 400;
+  }
+
+  .head__lede {
+    font-size: 20px;
+    max-width: 66ch;
+    margin: 0 0 46px;
+  }
+
+  .book {
+    display: grid;
+    grid-template-columns: 208px 1fr 240px;
+    gap: 44px;
+    padding: 40px 0;
+    border-top: 1px solid var(--ink);
+    align-items: start;
+  }
+
+  .book__title {
+    font-family: var(--display);
+    font-size: clamp(28px, 3.4vw, 38px);
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    display: block;
+    margin-bottom: 14px;
+  }
+
+  .book__title:hover {
+    color: var(--accent);
+  }
+
+  .book__dek {
+    font-family: var(--serif);
+    font-weight: 300;
+    font-size: 19px;
+    line-height: 1.55;
+    color: var(--body);
+    margin: 0 0 20px;
+    max-width: 60ch;
+  }
+
+  .book__tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 20px;
+  }
+
+  .book__tool {
+    font-size: 11px;
+    border: 1px dotted var(--line-strong);
+    padding: 4px 9px;
+    color: var(--muted);
+  }
+
+  .book__facts {
+    font-size: 11px;
+    color: var(--muted-2);
+    line-height: 2;
+    border-left: 1px dotted var(--line-dot);
+    padding-left: 22px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .book__price {
+    color: var(--green);
+  }
+
+  @media (max-width: 1000px) {
+    .book {
+      grid-template-columns: 160px 1fr;
+      gap: 30px;
+    }
+    .book__facts {
+      grid-column: 1 / -1;
+      border-left: 0;
+      padding-left: 0;
+      border-top: 1px dotted var(--line-dot);
+      padding-top: 12px;
+      flex-direction: row;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .book {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

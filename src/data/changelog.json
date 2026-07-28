@@ -1,0 +1,92 @@
+[
+  {
+    "id": "2026-07-22-claude-code-compaction",
+    "date": "2026-07-22",
+    "tool": "claude-code",
+    "kind": "behaviour",
+    "title": "Session compaction changed what survives a long run",
+    "body": "Older summaries are dropped more aggressively, so instructions given once in hour one no longer hold. Move standing constraints into a file in the repo.",
+    "affects": "Book 1, ch. 4 · 2 articles",
+    "link": { "label": "read the fix", "href": "/articles/long-sessions-rot" }
+  },
+  {
+    "id": "2026-07-18-lovable-policies",
+    "date": "2026-07-18",
+    "tool": "lovable",
+    "kind": "breaking",
+    "title": "Generated projects now scaffold policies, but only on new tables",
+    "body": "Tables added by a later prompt still arrive unprotected. The audit step in chapter 3 is still required, contrary to what the release note implies.",
+    "affects": "Book 1, ch. 3 · errata",
+    "link": { "label": "errata note", "href": "/articles/lovable-row-level-security" }
+  },
+  {
+    "id": "2026-07-09-gemini-context",
+    "date": "2026-07-09",
+    "tool": "gemini",
+    "kind": "limits",
+    "title": "Context window raised; effective attention did not follow",
+    "body": "Retrieval-in-the-middle results are unchanged in my tests. Keep splitting large repositories rather than pasting them.",
+    "affects": "1 article",
+    "link": { "label": "measurements", "href": "/articles/context-is-not-attention" }
+  },
+  {
+    "id": "2026-06-30-codex-task-api",
+    "date": "2026-06-30",
+    "tool": "codex",
+    "kind": "api",
+    "title": "Task API renamed two fields",
+    "body": "The pipeline template was updated the same day. If you cloned before this date, pull again.",
+    "affects": "Template: async review pipeline",
+    "link": { "label": "diff", "href": "/templates/async-review-pipeline" }
+  },
+  {
+    "id": "2026-06-18-claude-code-cli",
+    "date": "2026-06-18",
+    "tool": "claude-code",
+    "kind": "cli",
+    "title": "Two commands in the security pass were renamed",
+    "body": "The grep sequence is unchanged; the wrapper commands around it are not. Article and book updated the same week.",
+    "affects": "Book 1, ch. 4 · 1 article",
+    "link": { "label": "updated commands", "href": "/articles/forty-minute-security-pass" }
+  },
+  {
+    "id": "2026-06-11-antigravity-confirm",
+    "date": "2026-06-11",
+    "tool": "antigravity",
+    "kind": "behaviour",
+    "title": "Agent now edits without an explicit confirm step",
+    "body": "Default changed. Turn the gate back on before pointing it at anything you have not committed.",
+    "affects": "Book 2, ch. 6",
+    "link": { "label": "settings", "href": "/articles/antigravity-task-surface" }
+  },
+  {
+    "id": "2026-05-28-v0-primitives",
+    "date": "2026-05-28",
+    "tool": "v0",
+    "kind": "output",
+    "title": "Generated markup switched container primitives",
+    "body": "Old pruning instructions match nothing. Chapter 7 selectors rewritten.",
+    "affects": "Book 2, ch. 7 · 1 article",
+    "link": { "label": "new selectors", "href": "/articles/v0-to-production" }
+  },
+  {
+    "id": "2026-05-15-cursor-rules-order",
+    "date": "2026-05-15",
+    "tool": "cursor",
+    "kind": "rules",
+    "title": "Rules files are read in a different order",
+    "body": "Project rules now win over global ones. If your constraints stopped working, this is why.",
+    "affects": "1 article",
+    "link": { "label": "ordering", "href": "/articles/cursor-rules-that-survive" }
+  },
+  {
+    "id": "2026-05-02-replit-secrets",
+    "date": "2026-05-02",
+    "tool": "replit",
+    "kind": "deploy",
+    "title": "Secrets are injected later in the boot sequence",
+    "body": "Anything reading environment variables at module load now sees undefined. Template patched.",
+    "affects": "Template: prompt-to-deploy API",
+    "link": { "label": "patch", "href": "/templates/prompt-to-deploy-api" }
+  }
+]

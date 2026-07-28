@@ -1,0 +1,604 @@
+---
+import Base from '../layouts/Base.astro';
+import ToolGrid from '../components/ToolGrid.astro';
+import Newsletter from '../components/Newsletter.astro';
+import BookCover from '../components/BookCover.astro';
+import JsonLd from '../components/JsonLd.astro';
+import { SITE } from '../data/site';
+import {
+  getArticles,
+  getBooks,
+  getChangelog,
+  getTemplates,
+  getToolCounts,
+  isoDate,
+  readingTime,
+  toolNameOf,
+} from '../lib/content';
+import { abs } from '../lib/seo';
+
+const [articles, templates, books, changelog, tools] = await Promise.all([
+  getArticles(),
+  getTemplates(),
+  getBooks(),
+  getChangelog(),
+  getToolCounts(),
+]);
+
+const lead = articles[0];
+const rest = articles.slice(1, 6);
+const homeTemplates = templates.slice(0, 4);
+const latestChanges = changelog.slice(0, 3);
+
+const itemList = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: 'Newest writing',
+  itemListElement: articles.slice(0, 6).map((a, i) => ({
+    '@type': 'ListItem',
+    position: i + 1,
+    url: abs(`/articles/${a.id}`, Astro.site),
+    name: a.data.title,
+  })),
+};
+---
+
+<Base
+  title={SITE.title}
+  description={SITE.description}
+  isHome
+  image="/og/default.png"
+  imageAlt="VibeShip — ship it with the model, keep it after the demo"
+>
+  <JsonLd slot="head" schema={itemList} />
+
+  <!-- ══════════════ HERO ══════════════ -->
+  <section class="wrap hero">
+    <div class="rise">
+      <p class="eyebrow eyebrow-rule hero__eyebrow">{SITE.tagline}</p>
+      <h1 class="hero__title">
+        Ship it with the model. <em>Keep it</em> after the demo.
+      </h1>
+      <p class="hero__lede lede">{SITE.description}</p>
+      <div class="hero__actions">
+        <a href="/articles" class="btn btn-solid">Pick your tool →</a>
+        <a href="/templates" class="btn btn-outline">Browse templates</a>
+      </div>
+    </div>
+
+    <aside class="latest rise-late" aria-labelledby="latest-change">
+      <h2 class="eyebrow" id="latest-change">Latest change</h2>
+      {
+        latestChanges.map((c) => (
+          <a href={`/changelog#${c.id}`} class="latest__item">
+            <span class="latest__meta mono">
+              {isoDate(c.data.date)} · {toolNameOf(c)}
+            </span>
+            <span class="latest__title">{c.data.title}</span>
+          </a>
+        ))
+      }
+      <a href="/changelog" class="link-more latest__more">Full timeline →</a>
+    </aside>
+  </section>
+
+  <!-- ══════════════ TOOLS ══════════════ -->
+  <section class="wrap band">
+    <div class="section-head">
+      <h2 class="section-title">Start with your tool</h2>
+      <span class="section-note">{tools.length} tracks</span>
+    </div>
+    <ToolGrid tools={tools} />
+  </section>
+
+  <!-- ══════════════ NEWEST WRITING ══════════════ -->
+  <section class="wrap band band--tight">
+    <div class="section-head">
+      <h2 class="section-title">Newest writing</h2>
+      <a href="/articles" class="link-more">All articles →</a>
+    </div>
+
+    <div class="writing">
+      <a href={`/articles/${lead.id}`} class="lead">
+        <div class="lead__panel" aria-hidden="true">
+          <div class="lead__grid"></div>
+          <div class="lead__terminal mono">
+            <div>$ vibeship audit --tool claude-code</div>
+            <div class="lead__warn">✗ 3 findings · 1 critical</div>
+            <div class="lead__dim">→ service_role key reachable from client</div>
+          </div>
+        </div>
+        <div class="lead__meta mono">
+          {toolNameOf(lead)} · {lead.data.topic} · {isoDate(lead.data.date)}
+        </div>
+        <h3 class="lead__title">{lead.data.title}</h3>
+        <p class="lead__dek">{lead.data.dek}</p>
+      </a>
+
+      <ol class="stack">
+        {
+          rest.map((a, i) => (
+            <li>
+              <a href={`/articles/${a.id}`} class="stack__item">
+                <span class="stack__num mono">{String(i + 2).padStart(2, '0')}</span>
+                <span>
+                  <span class="stack__tool">{toolNameOf(a)}</span>
+                  <span class="stack__title">{a.data.title}</span>
+                  <span class="stack__meta mono">
+                    {isoDate(a.data.date)} · {readingTime(a.body)}
+                  </span>
+                </span>
+              </a>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
+
+  <!-- ══════════════ TEMPLATES ══════════════ -->
+  <section class="templates">
+    <div class="wrap templates__inner">
+      <div>
+        <p class="eyebrow templates__eyebrow">Templates</p>
+        <h2 class="templates__title">Nothing ships from here unscanned.</h2>
+        <p class="templates__body">
+          Every template arrives with authentication, row-level policies and server-side secret
+          handling already wired, and is re-scanned on every publish. The result is printed on the
+          page — pass or fail.
+        </p>
+        <a href="/templates" class="btn btn-light">See all {templates.length} →</a>
+      </div>
+      <div class="templates__grid">
+        {
+          homeTemplates.map((t) => (
+            <a href={`/templates/${t.id}`} class="tile">
+              <span class="tile__tool mono">{toolNameOf(t)}</span>
+              <span class="tile__name">{t.data.name}</span>
+              <span class="tile__stack">{t.data.stack}</span>
+              <span class="tile__scan mono">scan: {t.data.scan.status}</span>
+            </a>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════ BOOKS & LETTER ══════════════ -->
+  <section class="wrap band band--wide">
+    <div class="closing">
+      <div>
+        <div class="section-head">
+          <h2 class="section-title">Books &amp; guides</h2>
+        </div>
+        {
+          books.map((b) => (
+            <a href={`/books/${b.id}`} class="book-row">
+              <BookCover book={b} size="sm" />
+              <span>
+                <span class="book-row__title">{b.data.title}</span>
+                <span class="book-row__dek">{b.data.dek}</span>
+                <span class="book-row__meta mono">{b.data.meta}</span>
+              </span>
+            </a>
+          ))
+        }
+      </div>
+
+      <Newsletter
+        variant="card"
+        eyebrow="The letter"
+        heading="One issue a week, per tool."
+        body="Choose the tracks you use. You get the new articles for those tools, the changelog entries that break something, and nothing else."
+        id="home"
+      />
+    </div>
+  </section>
+</Base>
+
+<style>
+  /* ---------- hero ---------- */
+  .hero {
+    padding-top: 92px;
+    padding-bottom: 34px;
+    display: grid;
+    grid-template-columns: 1.35fr 0.65fr;
+    gap: 60px;
+    align-items: end;
+  }
+
+  .hero__eyebrow {
+    margin: 0 0 26px;
+  }
+
+  .hero__title {
+    font-family: var(--display);
+    font-size: clamp(48px, 7.4vw, 92px);
+    line-height: 0.94;
+    letter-spacing: -0.025em;
+    margin: 0 0 26px;
+    max-width: 15ch;
+    text-wrap: balance;
+    font-weight: 400;
+  }
+
+  .hero__title em {
+    font-style: italic;
+    color: var(--accent);
+  }
+
+  .hero__lede {
+    font-size: 22px;
+    max-width: 54ch;
+    margin: 0 0 34px;
+  }
+
+  .hero__actions {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .latest {
+    border-left: 1px solid var(--line);
+    padding-left: 28px;
+  }
+
+  .latest h2 {
+    margin: 0 0 18px;
+    font-weight: 500;
+  }
+
+  .latest__item {
+    display: block;
+    padding: 13px 0;
+    border-bottom: 1px dotted var(--line-dot);
+    color: var(--ink-3);
+  }
+
+  .latest__item:hover .latest__title {
+    color: var(--accent);
+  }
+
+  .latest__meta {
+    display: block;
+    font-size: 10.5px;
+    color: var(--faint);
+    margin-bottom: 5px;
+  }
+
+  .latest__title {
+    display: block;
+    font-family: var(--serif);
+    font-size: 16.5px;
+    line-height: 1.35;
+  }
+
+  .latest__more {
+    display: inline-block;
+    margin-top: 16px;
+  }
+
+  /* ---------- bands ---------- */
+  .band {
+    padding-top: 58px;
+    padding-bottom: 58px;
+  }
+
+  .band--tight {
+    padding-top: 40px;
+    padding-bottom: 20px;
+  }
+
+  .band--wide {
+    padding-top: 70px;
+    padding-bottom: 70px;
+  }
+
+  /* ---------- newest writing ---------- */
+  .writing {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    gap: 54px;
+  }
+
+  .lead {
+    display: block;
+    color: var(--ink);
+  }
+
+  .lead__panel {
+    height: 300px;
+    border: 1px solid var(--line);
+    background: linear-gradient(135deg, #16130f 0%, #2e2013 60%, #b8380d 100%);
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 22px;
+  }
+
+  .lead__grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(245, 242, 235, 0.07) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(245, 242, 235, 0.07) 1px, transparent 1px);
+    background-size: 26px 26px;
+  }
+
+  .lead__terminal {
+    position: absolute;
+    left: 26px;
+    bottom: 24px;
+    right: 26px;
+    font-size: 12px;
+    color: rgba(245, 242, 235, 0.85);
+    line-height: 1.9;
+  }
+
+  .lead__warn {
+    color: #f0a88a;
+  }
+
+  .lead__dim {
+    color: rgba(245, 242, 235, 0.5);
+  }
+
+  .lead__meta {
+    font-size: 11px;
+    color: var(--faint);
+    margin-bottom: 12px;
+  }
+
+  .lead__title {
+    font-family: var(--display);
+    font-size: clamp(30px, 3.6vw, 42px);
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    margin: 0 0 14px;
+    font-weight: 400;
+  }
+
+  .lead:hover .lead__title {
+    color: var(--accent);
+  }
+
+  .lead__dek {
+    font-family: var(--serif);
+    font-weight: 300;
+    font-size: 18.5px;
+    line-height: 1.55;
+    color: var(--body);
+    margin: 0;
+  }
+
+  .stack {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .stack__item {
+    display: grid;
+    grid-template-columns: 46px 1fr;
+    gap: 18px;
+    padding: 20px 0;
+    border-bottom: 1px solid var(--line);
+    color: var(--ink);
+  }
+
+  .stack__item:hover {
+    color: var(--accent);
+  }
+
+  .stack__num {
+    font-size: 11px;
+    color: var(--faint);
+    padding-top: 5px;
+  }
+
+  .stack__tool {
+    display: block;
+    font-family: var(--sans);
+    font-size: 10.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 7px;
+  }
+
+  .stack__title {
+    display: block;
+    font-family: var(--serif);
+    font-size: 21px;
+    line-height: 1.28;
+    margin-bottom: 6px;
+  }
+
+  .stack__meta {
+    display: block;
+    font-size: 10.5px;
+    color: var(--faint);
+  }
+
+  /* ---------- templates ---------- */
+  .templates {
+    margin-top: 70px;
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  .templates__inner {
+    padding-top: 66px;
+    padding-bottom: 66px;
+    display: grid;
+    grid-template-columns: 0.9fr 1.1fr;
+    gap: 60px;
+    align-items: center;
+  }
+
+  .templates__eyebrow {
+    color: var(--gold);
+    margin: 0 0 20px;
+  }
+
+  .templates__title {
+    font-family: var(--display);
+    font-size: clamp(34px, 4.4vw, 52px);
+    line-height: 1.02;
+    letter-spacing: -0.02em;
+    margin: 0 0 20px;
+    font-weight: 400;
+  }
+
+  .templates__body {
+    font-family: var(--serif);
+    font-weight: 300;
+    font-size: 19px;
+    line-height: 1.6;
+    color: rgba(245, 242, 235, 0.7);
+    margin: 0 0 28px;
+  }
+
+  .templates__grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1px;
+    background: rgba(245, 242, 235, 0.14);
+  }
+
+  .tile {
+    background: var(--ink-panel);
+    padding: 24px;
+    color: var(--paper);
+    min-height: 152px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .tile:hover {
+    background: var(--ink-panel-hover);
+    color: var(--paper);
+  }
+
+  .tile__tool {
+    font-size: 10.5px;
+    color: var(--gold);
+    margin-bottom: 12px;
+  }
+
+  .tile__name {
+    font-family: var(--sans);
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.25;
+    margin-bottom: 10px;
+  }
+
+  .tile__stack {
+    font-family: var(--serif);
+    font-size: 15px;
+    line-height: 1.45;
+    color: rgba(245, 242, 235, 0.6);
+  }
+
+  .tile__scan {
+    font-size: 10.5px;
+    color: var(--green-soft);
+    margin-top: auto;
+    padding-top: 14px;
+  }
+
+  /* ---------- closing ---------- */
+  .closing {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 60px;
+    align-items: start;
+  }
+
+  .book-row {
+    display: grid;
+    grid-template-columns: 74px 1fr;
+    gap: 22px;
+    padding: 18px 0;
+    border-bottom: 1px solid var(--line);
+    color: var(--ink);
+    align-items: start;
+  }
+
+  .book-row:hover {
+    color: var(--accent);
+  }
+
+  .book-row__title {
+    display: block;
+    font-family: var(--serif);
+    font-size: 22px;
+    line-height: 1.25;
+    margin-bottom: 7px;
+  }
+
+  .book-row__dek {
+    display: block;
+    font-family: var(--serif);
+    font-weight: 300;
+    font-size: 16px;
+    line-height: 1.45;
+    color: var(--muted);
+    margin-bottom: 9px;
+  }
+
+  .book-row__meta {
+    display: block;
+    font-size: 10.5px;
+    color: var(--faint);
+  }
+
+  /* ---------- responsive ---------- */
+  @media (max-width: 1080px) {
+    .hero {
+      padding-top: 64px;
+      gap: 40px;
+    }
+    .writing,
+    .closing,
+    .templates__inner {
+      gap: 40px;
+    }
+  }
+
+  @media (max-width: 900px) {
+    .hero,
+    .writing,
+    .closing,
+    .templates__inner {
+      grid-template-columns: 1fr;
+    }
+    .latest {
+      border-left: 0;
+      border-top: 1px solid var(--line);
+      padding-left: 0;
+      padding-top: 22px;
+    }
+    .lead__panel {
+      height: 220px;
+    }
+    .templates {
+      margin-top: 40px;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .hero__lede {
+      font-size: 19px;
+    }
+    .templates__grid {
+      grid-template-columns: 1fr;
+    }
+    .lead__terminal {
+      left: 16px;
+      right: 16px;
+      font-size: 11px;
+    }
+  }
+</style>

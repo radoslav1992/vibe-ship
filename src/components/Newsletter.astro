@@ -1,0 +1,146 @@
+---
+interface Props {
+  variant?: 'card' | 'strip';
+  eyebrow?: string;
+  heading: string;
+  body: string;
+  id?: string;
+}
+
+const { variant = 'card', eyebrow, heading, body, id = 'newsletter' } = Astro.props;
+const inputId = `${id}-email`;
+---
+
+{
+  variant === 'card' ? (
+    <div class="letter">
+      {eyebrow && <div class="eyebrow">{eyebrow}</div>}
+      <h2 class="letter__head">{heading}</h2>
+      <p class="letter__body">{body}</p>
+      <form class="subscribe" action="/subscribe" method="post">
+        <label class="visually-hidden" for={inputId}>
+          Email address
+        </label>
+        <input
+          id={inputId}
+          type="email"
+          name="email"
+          placeholder="you@company.com"
+          autocomplete="email"
+          required
+        />
+        <button type="submit">Subscribe</button>
+      </form>
+      <p class="letter__small mono">
+        Double opt-in · one-click unsubscribe · <a href="/rss.xml">RSS</a> if you'd rather not hand
+        over an address
+      </p>
+    </div>
+  ) : (
+    <section class="strip">
+      <div class="wrap strip__inner">
+        <div>
+          <p class="strip__head">{heading}</p>
+          <p class="strip__body">{body}</p>
+        </div>
+        <form class="subscribe subscribe--dark strip__form" action="/subscribe" method="post">
+          <label class="visually-hidden" for={inputId}>
+            Email address
+          </label>
+          <input
+            id={inputId}
+            type="email"
+            name="email"
+            placeholder="you@company.com"
+            autocomplete="email"
+            required
+          />
+          <button type="submit">Subscribe</button>
+        </form>
+      </div>
+    </section>
+  )
+}
+
+<style>
+  .letter {
+    background: var(--paper-2);
+    border: 1px solid var(--line);
+    padding: 38px;
+  }
+
+  .letter .eyebrow {
+    margin-bottom: 18px;
+  }
+
+  .letter__head {
+    font-family: var(--display);
+    font-size: 34px;
+    line-height: 1.08;
+    margin: 0 0 14px;
+    font-weight: 400;
+  }
+
+  .letter__body {
+    font-family: var(--serif);
+    font-weight: 300;
+    font-size: 17px;
+    line-height: 1.55;
+    color: var(--body);
+    margin: 0 0 22px;
+  }
+
+  .letter__small {
+    font-size: 10.5px;
+    color: var(--faint);
+    line-height: 1.7;
+    margin: 14px 0 0;
+  }
+
+  .strip {
+    background: var(--ink);
+    color: var(--paper);
+    margin-top: 60px;
+  }
+
+  .strip__inner {
+    padding-top: 54px;
+    padding-bottom: 54px;
+    display: flex;
+    gap: 50px;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+
+  .strip__head {
+    font-family: var(--display);
+    font-size: 34px;
+    line-height: 1.1;
+    margin: 0 0 8px;
+  }
+
+  .strip__body {
+    font-family: var(--serif);
+    font-weight: 300;
+    font-size: 17px;
+    color: rgba(245, 242, 235, 0.65);
+    margin: 0;
+  }
+
+  .strip__form input {
+    width: 280px;
+    flex: 0 1 280px;
+    padding: 13px 16px;
+  }
+
+  @media (max-width: 560px) {
+    .letter {
+      padding: 26px;
+    }
+    .letter__head,
+    .strip__head {
+      font-size: 28px;
+    }
+  }
+</style>

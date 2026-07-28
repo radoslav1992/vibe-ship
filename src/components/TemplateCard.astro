@@ -1,0 +1,95 @@
+---
+import MockWindow from './MockWindow.astro';
+import type { Template } from '../lib/content';
+import { toolNameOf } from '../lib/content';
+
+interface Props {
+  template: Template;
+}
+
+const { template } = Astro.props;
+const { data } = template;
+---
+
+<a href={`/templates/${template.id}`} class="tpl">
+  <div class="tpl__shot">
+    <MockWindow height="172px" />
+    <span class="tpl__scan mono">scan: {data.scan.status}</span>
+  </div>
+  <div class="tpl__body">
+    <div class="tpl__tool">{toolNameOf(template)}</div>
+    <h3 class="tpl__name">{data.name}</h3>
+    <p class="tpl__dek">{data.dek}</p>
+    <div class="tpl__stack mono">{data.stack}</div>
+  </div>
+</a>
+
+<style>
+  .tpl {
+    display: block;
+    border: 1px solid var(--line);
+    background: var(--paper-2);
+    color: var(--ink);
+    transition:
+      border-color 0.15s ease,
+      background-color 0.15s ease;
+  }
+
+  .tpl:hover {
+    border-color: var(--ink);
+    background: #fff;
+  }
+
+  .tpl__shot {
+    position: relative;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .tpl__scan {
+    position: absolute;
+    top: 0;
+    right: 0;
+    font-size: 10px;
+    background: var(--ink);
+    color: var(--green-soft);
+    padding: 4px 8px;
+  }
+
+  .tpl__body {
+    padding: 20px;
+  }
+
+  .tpl__tool {
+    font-family: var(--sans);
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 9px;
+  }
+
+  .tpl__name {
+    font-family: var(--display);
+    font-size: 26px;
+    line-height: 1.12;
+    margin: 0 0 9px;
+    font-weight: 400;
+  }
+
+  .tpl__dek {
+    font-family: var(--serif);
+    font-weight: 300;
+    font-size: 16px;
+    line-height: 1.45;
+    color: var(--body);
+    margin: 0 0 14px;
+  }
+
+  .tpl__stack {
+    font-size: 10.5px;
+    color: var(--faint);
+    border-top: 1px dotted var(--line-dot);
+    padding-top: 12px;
+  }
+</style>

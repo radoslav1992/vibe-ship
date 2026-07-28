@@ -1,0 +1,127 @@
+---
+import type { Article } from '../lib/content';
+import { isoDate, readingTime, toolNameOf, updatedLabel } from '../lib/content';
+
+interface Props {
+  article: Article;
+}
+
+const { article } = Astro.props;
+const { data } = article;
+---
+
+<a href={`/articles/${article.id}`} class="row">
+  <time class="row__date mono" datetime={data.date.toISOString()}>{isoDate(data.date)}</time>
+  <div>
+    <div class="row__meta">
+      <span class="row__tool">{toolNameOf(article)}</span>
+      <span class="dot" aria-hidden="true"></span>
+      <span class="row__topic mono">{data.topic}</span>
+    </div>
+    <h3 class="row__title">{data.title}</h3>
+    <p class="row__dek">{data.dek}</p>
+  </div>
+  <div class="row__aside mono">
+    <span>{readingTime(article.body)}</span>
+    <span>{updatedLabel(article)}</span>
+  </div>
+</a>
+
+<style>
+  .row {
+    display: grid;
+    grid-template-columns: 82px 1fr 210px;
+    gap: 30px;
+    padding: 26px 0;
+    border-bottom: 1px solid var(--line);
+    color: var(--ink);
+    align-items: start;
+    transition: background-color 0.15s ease;
+  }
+
+  .row:hover {
+    background: var(--paper-2);
+    color: var(--accent);
+  }
+
+  .row__date {
+    font-size: 11px;
+    color: var(--faint);
+    padding-top: 8px;
+  }
+
+  .row__meta {
+    display: flex;
+    gap: 9px;
+    align-items: center;
+    margin-bottom: 9px;
+  }
+
+  .row__tool {
+    font-family: var(--sans);
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .row__topic {
+    font-size: 10.5px;
+    color: var(--muted-2);
+  }
+
+  .row__title {
+    font-family: var(--display);
+    font-size: 31px;
+    line-height: 1.14;
+    letter-spacing: -0.015em;
+    margin: 0 0 8px;
+    font-weight: 400;
+  }
+
+  .row__dek {
+    font-family: var(--serif);
+    font-weight: 300;
+    font-size: 17px;
+    line-height: 1.5;
+    color: var(--body);
+    max-width: 66ch;
+    margin: 0;
+  }
+
+  .row:hover .row__dek {
+    color: var(--body);
+  }
+
+  .row__aside {
+    font-size: 10.5px;
+    color: var(--faint);
+    text-align: right;
+    line-height: 1.9;
+    padding-top: 8px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  @media (max-width: 860px) {
+    .row {
+      grid-template-columns: 1fr;
+      gap: 10px;
+      padding: 22px 0;
+    }
+    .row__date {
+      padding-top: 0;
+    }
+    .row__title {
+      font-size: 26px;
+    }
+    .row__aside {
+      text-align: left;
+      flex-direction: row;
+      gap: 14px;
+      padding-top: 0;
+      line-height: 1.4;
+    }
+  }
+</style>

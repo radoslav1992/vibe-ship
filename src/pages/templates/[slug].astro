@@ -1,0 +1,411 @@
+---
+import type { GetStaticPaths } from 'astro';
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import MockWindow from '../../components/MockWindow.astro';
+import CodeBlockEnhancer from '../../components/CodeBlockEnhancer.astro';
+import JsonLd from '../../components/JsonLd.astro';
+import { SITE } from '../../data/site';
+import { TOOL_BY_ID } from '../../data/tools';
+import { getArticles, getTemplates, isoDate, toolNameOf } from '../../lib/content';
+import { abs } from '../../lib/seo';
+
+export const getStaticPaths = (async () => {
+  const templates = await getTemplates();
+  return templates.map((template) => ({ params: { slug: template.id }, props: { template } }));
+}) satisfies GetStaticPaths;
+
+const { template } = Astro.props;
+const { data } = template;
+const { Content } = await render(template);
+
+const articles = await getArticles();
+const tool = TOOL_BY_ID.get(data.tool);
+
+// Reading that goes with it: same tool first, newest first.
+const reading = articles
+  .filter((a) => a.data.tool === data.tool)
+  .slice(0, 3)
+  .concat(articles.filter((a) => a.data.tool !== data.tool))
+  .slice(0, 3);
+
+const url = abs(`/templates/${template.id}`, Astro.site);
+
+const softwareApp = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareSourceCode',
+  '@id': `${url}#template`,
+  name: data.name,
+  description: data.dek,
+  url,
+  codeRepository: url,
+  programmingLanguage: data.stack,
+  author: { '@id': `${abs('/about', Astro.site)}#person` },
+  publisher: { '@type': 'Organization', name: SITE.name, url: abs('/', Astro.site) },
+  keywords: [tool?.name ?? data.tool, 'template', 'secure by default'].join(', '),
+  dateModified: data.scan.date.toISOString(),
+  isAccessibleForFree: true,
+};
+---
+
+<Base
+  title={`${data.name} — ${tool?.name ?? 'template'} template`}
+  description={`${data.dek} ${data.stack}. Scanned ${isoDate(data.scan.date)}: ${data.scan.summary}.`}
+  nav="templates"
+  image={`/og/template-${template.id}.png`}
+  imageAlt={data.name}
+  breadcrumbs={[
+    { name: 'Home', href: '/' },
+    { name: 'Templates', href: '/templates' },
+    { name: tool?.name ?? 'Template', href: `/templates/tool/${data.tool}` },
+    { name: data.name, href: `/templates/${template.id}` },
+  ]}
+>
+  <JsonLd slot="head" schema={softwareApp} />
+
+  <div class="wrap page-body">
+    <nav class="crumbs crumbs--spaced" aria-label="Breadcrumb">
+      <a href="/templates">templates</a> / <a href={`/templates/tool/${data.tool}`}>{data.tool}</a> /{' '}
+      {template.id}
+    </nav>
+
+    <div class="detail">
+      <div>
+        <p class="badge">{toolNameOf(template)}</p>
+        <h1 class="detail__title">{data.name}</h1>
+        <p class="detail__dek lede">{data.dek}</p>
+
+        <div class="detail__actions">
+          <a href={`/templates/${template.id}#included`} class="btn btn-solid">
+            Remix in {tool?.name ?? 'your tool'} →
+          </a>
+          <a href={`/templates/${template.id}#included`} class="btn btn-outline">Clone the repo</a>
+          <a href={`/templates/${template.id}#scan`} class="btn btn-ghost">Live demo</a>
+        </div>
+
+        <h2 class="detail__section" id="included">What's included</h2>
+        <ul class="includes">
+          {
+            data.includes.map((item) => (
+              <li class="includes__item">
+                <span class="includes__tick mono" aria-hidden="true">
+                  ✓
+                </span>
+                <span>{item}</span>
+              </li>
+            ))
+          }
+        </ul>
+
+        <h2 class="detail__section detail__section--gap">How the security works</h2>
+        <div class="prose prose--template">
+          <Content />
+        </div>
+      </div>
+
+      <div class="side">
+        <div class="shot">
+          <MockWindow height="300px" size="lg" label={`${template.id}.demo`} />
+          <div class="shot__foot mono">
+            <span>screenshot · {isoDate(data.screenshotDate)}</span>
+            <span>{data.stack}</span>
+          </div>
+        </div>
+
+        <section class="scan" id="scan" aria-labelledby="scan-head">
+          <div class="scan__head">
+            <h2 id="scan-head">Scan result</h2>
+            <span class="mono scan__verdict">
+              {data.scan.status.toUpperCase()} · {isoDate(data.scan.date)}
+            </span>
+          </div>
+          <div class="scan__body">
+            <table class="scan__table mono">
+              <thead>
+                <tr>
+                  <th>check</th>
+                  <th>sev</th>
+                  <th>result</th>
+                </tr>
+              </thead>
+              <tbody>
+                {
+                  data.scan.checks.map((check) => (
+                    <tr>
+                      <td>{check.name}</td>
+                      <td class="scan__sev">{check.severity}</td>
+                      <td class={check.clean ? 'is-clean' : 'is-warn'}>{check.result}</td>
+                    </tr>
+                  ))
+                }
+              </tbody>
+            </table>
+            <div class="scan__foot mono">
+              <div>scanner: {data.scan.scanner}</div>
+              <div>{data.scan.summary}</div>
+              <div>
+                <a href="/scan-report.json">raw report.json</a> ·{' '}
+                <a href="/articles/forty-minute-security-pass">workflow</a>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <div class="reading">
+          <p class="reading__label">Reading that goes with it</p>
+          {
+            reading.map((a) => (
+              <a href={`/articles/${a.id}`} class="reading__item">
+                {a.data.title}
+              </a>
+            ))
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <CodeBlockEnhancer />
+</Base>
+
+<style>
+  .page-body {
+    padding-top: 54px;
+    padding-bottom: 80px;
+  }
+
+  .crumbs--spaced {
+    margin-bottom: 38px;
+  }
+
+  .detail {
+    display: grid;
+    grid-template-columns: 1.05fr 0.95fr;
+    gap: 60px;
+    align-items: start;
+  }
+
+  .badge {
+    font-family: var(--sans);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--paper);
+    background: var(--accent);
+    padding: 5px 10px;
+    display: inline-block;
+    margin: 0 0 20px;
+  }
+
+  .detail__title {
+    font-family: var(--display);
+    font-size: clamp(38px, 5vw, 62px);
+    line-height: 0.99;
+    letter-spacing: -0.028em;
+    margin: 0 0 20px;
+    font-weight: 400;
+  }
+
+  .detail__dek {
+    font-size: 21px;
+    margin: 0 0 30px;
+  }
+
+  .detail__actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 40px;
+  }
+
+  .detail__section {
+    font-family: var(--sans);
+    font-size: 12px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    margin: 0 0 16px;
+    font-weight: 600;
+    border-top: 1px solid var(--ink);
+    padding-top: 16px;
+  }
+
+  .detail__section--gap {
+    margin-top: 46px;
+  }
+
+  .includes {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .includes__item {
+    display: grid;
+    grid-template-columns: 22px 1fr;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px dotted var(--line-dot);
+    font-family: var(--serif);
+    font-size: 18px;
+    line-height: 1.45;
+    color: var(--ink-2);
+  }
+
+  .includes__tick {
+    font-size: 12px;
+    color: var(--green);
+    padding-top: 3px;
+  }
+
+  .shot {
+    border: 1px solid var(--line);
+    background: var(--paper-2);
+    margin-bottom: 26px;
+  }
+
+  .shot__foot {
+    padding: 14px 18px;
+    font-size: 10.5px;
+    color: var(--faint);
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    border-top: 1px solid var(--line);
+  }
+
+  .scan {
+    border: 1px solid var(--ink);
+  }
+
+  .scan__head {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 16px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .scan__head h2 {
+    font-family: var(--sans);
+    font-size: 12px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    font-weight: 600;
+    margin: 0;
+  }
+
+  .scan__verdict {
+    font-size: 11px;
+    color: var(--green-soft);
+  }
+
+  .scan__body {
+    padding: 20px;
+  }
+
+  .scan__table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    color: var(--body);
+    text-align: left;
+  }
+
+  .scan__table th {
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--faint);
+    font-weight: 400;
+    padding-bottom: 8px;
+  }
+
+  .scan__table td {
+    padding: 5px 0;
+  }
+
+  .scan__table th:not(:first-child),
+  .scan__table td:not(:first-child) {
+    text-align: right;
+    padding-left: 16px;
+    white-space: nowrap;
+  }
+
+  .scan__sev {
+    color: var(--faint);
+  }
+
+  .scan__table .is-clean {
+    color: var(--green);
+  }
+
+  .scan__table .is-warn {
+    color: var(--amber);
+  }
+
+  .scan__foot {
+    border-top: 1px dotted var(--line-dot);
+    margin-top: 16px;
+    padding-top: 14px;
+    font-size: 10.5px;
+    color: var(--faint);
+    line-height: 1.9;
+  }
+
+  .reading {
+    border: 1px solid var(--line);
+    padding: 20px;
+    margin-top: 26px;
+    background: var(--paper-2);
+  }
+
+  .reading__label {
+    font-family: var(--sans);
+    font-size: 10.5px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--muted-2);
+    margin: 0 0 12px;
+  }
+
+  .reading__item {
+    display: block;
+    padding: 9px 0;
+    border-bottom: 1px dotted var(--line-dot);
+    font-family: var(--serif);
+    font-size: 16.5px;
+    line-height: 1.35;
+    color: var(--ink);
+  }
+
+  .reading__item:hover {
+    color: var(--accent);
+  }
+
+  @media (max-width: 1000px) {
+    .detail {
+      grid-template-columns: 1fr;
+      gap: 40px;
+    }
+  }
+</style>
+
+<style is:global>
+  .prose--template {
+    font-size: 19px;
+    line-height: 1.65;
+    max-width: none;
+  }
+
+  .prose--template p {
+    margin: 0 0 22px;
+  }
+
+  .prose--template pre {
+    font-size: 13px;
+  }
+</style>
